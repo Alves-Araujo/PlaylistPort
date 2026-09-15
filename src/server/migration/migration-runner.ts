@@ -290,7 +290,10 @@ export class MigrationRunner {
         localCandidates,
       });
       const candidates = result.candidates.map(toStoredCandidate);
-      if (result.status === "MATCHED" && result.best) {
+      // "Accept first option" mode: uncertain matches take the best candidate now, so they are added
+      // in chronological order with everything else. Tracks without a plausible candidate stay NOT_FOUND.
+      const accepted = result.status === "MATCHED" || (job.reviewMode === "AUTO_ACCEPT" && result.status === "NEEDS_REVIEW");
+      if (accepted && result.best) {
         await store.updateItem(item.id, {
           status: present.has(result.best.track.externalId) ? "ALREADY_PRESENT" : "MATCHED",
           matchScore: result.best.score,

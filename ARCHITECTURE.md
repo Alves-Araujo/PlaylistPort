@@ -108,6 +108,7 @@ Pipeline para cada faixa de origem:
    - ≥ limiar e sem ambiguidade → `MATCHED`;
    - ≥ 50 → `NEEDS_REVIEW`, o usuário escolhe entre os candidatos, pula ou cola um link;
    - < 50 → `NOT_FOUND`.
+   - Com `reviewMode = AUTO_ACCEPT` (escolhido no início da migração), `NEEDS_REVIEW` usa a melhor candidata na hora e entra na fase de adição com as demais. `NOT_FOUND` nunca é aceito automaticamente.
    - Ambiguidade: os dois melhores ficam a até 3 pontos um do outro e abaixo de 90.
 7. **IA opcional** apenas para desempate entre candidatos ambíguos, com três condições: (a) o usuário ativou, (b) há provider configurado, (c) `evaluateAiPolicy` permite **todas** as plataformas envolvidas. A IA recebe só título, artistas, álbum e duração, e não pode elevar um candidato acima do que os metadados sustentam.
 

@@ -5,6 +5,8 @@ import type { MatchMethod } from "../matching/track-matcher";
 
 export type MigrationStatus = "QUEUED" | "RUNNING" | "WAITING_QUOTA" | "COMPLETED" | "FAILED" | "CANCELLED";
 
+export type MigrationReviewMode = "REVIEW" | "AUTO_ACCEPT";
+
 export type MigrationItemStatus =
   | "PENDING"
   | "MATCHED"
@@ -36,6 +38,8 @@ export interface MigrationJobRecord {
   targetPlaylistName: string;
   targetDescription: string | null;
   targetVisibility: Visibility;
+  /** REVIEW: uncertain matches wait for the user. AUTO_ACCEPT: the best candidate is used right away. */
+  reviewMode: MigrationReviewMode;
   status: MigrationStatus;
   runCount: number;
   startedAt: Date | null;

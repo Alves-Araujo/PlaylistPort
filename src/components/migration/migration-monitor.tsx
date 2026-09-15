@@ -114,6 +114,9 @@ export function MigrationMonitor({ initial }: { initial: MigrationDetailDto }) {
                 <PlatformMark platform={job.targetPlatform} size="xs" /> {platformName(job.targetPlatform)}
                 <span aria-hidden>·</span> “{job.sourcePlaylistName}” <span aria-hidden>·</span> {pluralize(job.totalTracks, "faixa")}
               </p>
+              {job.reviewMode === "AUTO_ACCEPT" && (
+                <p className="text-xs text-muted">Divergências: a primeira opção é aceita automaticamente.</p>
+              )}
             </div>
             <MigrationStatusBadge status={job.status} needsReview={job.needsReview} />
           </div>

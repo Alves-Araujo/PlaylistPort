@@ -68,6 +68,7 @@ export function toMigrationJobDto(job: MigrationJob, targetIsSandbox = false): M
     targetPlaylistName: job.targetPlaylistName,
     targetMode: job.targetMode,
     targetVisibility: job.targetVisibility,
+    reviewMode: job.reviewMode,
     targetPlaylistUrl: playlistUrl(job.targetPlatform, job.targetPlaylistId, targetIsSandbox),
     totalTracks: job.totalTracks,
     processedTracks: job.processedTracks,

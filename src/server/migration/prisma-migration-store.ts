@@ -60,6 +60,7 @@ export class PrismaMigrationStore implements MigrationStore {
       targetPlaylistName: job.targetPlaylistName,
       targetDescription: job.targetDescription,
       targetVisibility: job.targetVisibility,
+      reviewMode: job.reviewMode,
       status: job.status,
       runCount: job.runCount,
       startedAt: job.startedAt,

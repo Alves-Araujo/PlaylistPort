@@ -85,6 +85,7 @@ export interface MigrationJobDto {
   targetPlaylistName: string;
   targetMode: "NEW" | "EXISTING";
   targetVisibility: Visibility;
+  reviewMode: "REVIEW" | "AUTO_ACCEPT";
   targetPlaylistUrl: string | null;
   totalTracks: number;
   processedTracks: number;

@@ -31,6 +31,7 @@ export const createMigrationSchema = z
       }),
       z.object({ mode: z.literal("EXISTING"), playlistId: z.string().min(1) }),
     ]),
+    reviewMode: z.enum(["REVIEW", "AUTO_ACCEPT"]).default("REVIEW"),
   })
   .refine((v) => v.sourcePlatform !== v.targetPlatform, {
     message: "Escolha uma plataforma de destino diferente.",
@@ -102,6 +103,7 @@ export async function createMigration(userId: string, input: CreateMigrationInpu
       targetPlaylistName,
       targetDescription: input.target.mode === "NEW" ? (input.target.description ?? null) : null,
       targetVisibility: input.target.mode === "NEW" ? input.target.visibility : "PRIVATE",
+      reviewMode: input.reviewMode,
       totalTracks: playlist.trackCount,
     },
   });

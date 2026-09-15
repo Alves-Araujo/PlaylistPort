@@ -31,7 +31,7 @@ A V1 conecta **Spotify** e **YouTube Music** (via YouTube Data API): migração 
 - Landing page, login via OAuth (sem senha) e modo sandbox para desenvolvimento.
 - Dashboard com plataformas conectadas, migrações recentes, syncs ativos e uso da cota do YouTube.
 - **Migração** em 5 passos (origem → playlist → destino → nova ou existente → revisão), executada em background com progresso ao vivo. Continua mesmo se a página for fechada.
-- **Matching** por cache, ISRC, título, artista, álbum, duração e detecção de versões (live, remix, cover…), com score de 0 a 100. Revisão manual: escolher candidato, pular ou colar um link.
+- **Matching** por cache, ISRC, título, artista, álbum, duração e detecção de versões (live, remix, cover…), com score de 0 a 100. Revisão manual: escolher candidato, pular ou colar um link. Ou, ao iniciar, escolher **aceitar automaticamente a primeira opção** (as divergências já entram na ordem original).
 - **IA opcional** apenas para desempate, com gate por política de plataforma. Bloqueada para dados do Spotify.
 - **Sync** bidirecional ou unidirecional, com remoções opcionais, intervalo configurável, anti-loop e idempotência. Pausar, retomar, executar agora e excluir.
 - Histórico, notificações, configurações (tema, limiar de auto-aceite, IA) e exclusão de conta.

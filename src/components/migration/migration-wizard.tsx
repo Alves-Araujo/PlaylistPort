@@ -76,6 +76,7 @@ export function MigrationWizard({ platforms, initialSource, initialPlaylistId, i
   const [description, setDescription] = useState("");
   const [visibility, setVisibility] = useState<Visibility>("PRIVATE");
   const [existing, setExisting] = useState<PlaylistDto | null>(null);
+  const [reviewMode, setReviewMode] = useState<"REVIEW" | "AUTO_ACCEPT">("REVIEW");
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<{ message: string; migrationId?: string } | null>(null);
 
@@ -102,6 +103,7 @@ export function MigrationWizard({ platforms, initialSource, initialPlaylistId, i
           sourcePlaylistId: sourcePlaylist.externalId,
           targetPlatform: target,
           target: mode === "NEW" ? { mode, name: name.trim(), description: description.trim() || null, visibility } : { mode, playlistId: existing!.externalId },
+          reviewMode,
         },
       });
       router.push(`/migrations/${job.id}`);
@@ -245,6 +247,27 @@ export function MigrationWizard({ platforms, initialSource, initialPlaylistId, i
                   <p className="text-2xl font-semibold tabular-nums">{formatNumber(sourcePlaylist.trackCount)}</p>
                 </SummaryBlock>
               </dl>
+              <fieldset className="space-y-2">
+                <legend className="mb-2 text-[13px] font-medium">Quando não houver uma correspondência exata</legend>
+                <div role="radiogroup" className="grid gap-3 sm:grid-cols-2">
+                  <RadioCard name="review-mode" value="REVIEW" checked={reviewMode === "REVIEW"} onChange={() => setReviewMode("REVIEW")}>
+                    <span>
+                      <span className="block font-medium">Deixar eu revisar</span>
+                      <span className="mt-0.5 block text-sm text-muted">
+                        Você escolhe a música certa depois, no relatório. Ela entra na posição certa, com a data de quando você confirmar.
+                      </span>
+                    </span>
+                  </RadioCard>
+                  <RadioCard name="review-mode" value="AUTO_ACCEPT" checked={reviewMode === "AUTO_ACCEPT"} onChange={() => setReviewMode("AUTO_ACCEPT")}>
+                    <span>
+                      <span className="block font-medium">Aceitar a primeira opção</span>
+                      <span className="mt-0.5 block text-sm text-muted">
+                        Mais rápido: usamos a opção mais parecida e tudo entra na ordem original. Músicas sem nenhuma opção parecida ficam como não encontradas.
+                      </span>
+                    </span>
+                  </RadioCard>
+                </div>
+              </fieldset>
               {target === "YOUTUBE" && !isSandbox && (
                 <Alert tone="info" title="Sobre os limites do YouTube">
                   O YouTube permite cerca de 100 buscas de faixas por dia para este app, somando todos os usuários. Faixas encontradas antes são reaproveitadas, e playlists maiores continuam automaticamente depois da renovação diária.

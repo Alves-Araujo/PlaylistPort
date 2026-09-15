@@ -25,6 +25,7 @@ function job(overrides: Partial<MigrationJobRecord> = {}): MigrationJobRecord {
     targetPlaylistName: "Late Night Drive",
     targetDescription: null,
     targetVisibility: "PRIVATE",
+    reviewMode: "REVIEW",
     status: "QUEUED",
     runCount: 0,
     startedAt: null,
@@ -215,6 +216,24 @@ describe("MigrationRunner", () => {
     expect(finalOrder).toEqual(bySourcePosition);
     expect(sleeps).toHaveLength(bySourcePosition.length - 1);
     expect(Math.min(...sleeps)).toBeGreaterThanOrEqual(1000);
+  });
+
+  it("auto-accepts the best candidate for uncertain matches when asked, but never for tracks without one", async () => {
+    store.jobs.set("job1", job({ reviewMode: "AUTO_ACCEPT" }));
+    const outcome = await runner().run("job1");
+    expect(outcome.status).toBe("COMPLETED");
+
+    const record = store.jobs.get("job1")!;
+    expect(record.needsReview).toBe(0);
+    expect(record.notFound).toBeGreaterThanOrEqual(1); // tidal-memory has no plausible candidate
+
+    const items = store.itemsOf("job1");
+    const hollowMoon = items.find((i) => i.sourceTrack.title === "Hollow Moon")!;
+    expect(hollowMoon.status).toBe("ADDED");
+    expect(hollowMoon.matchScore!).toBeLessThan(75);
+
+    const addedInSourceOrder = items.filter((i) => i.status === "ADDED").map((i) => i.targetTrack!.externalId);
+    expect((await targetTracks()).map((t) => t.track.externalId)).toEqual(addedInSourceOrder);
   });
 });
 
