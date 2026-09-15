@@ -20,6 +20,14 @@ export interface PlatformCapabilities {
   recommendedConcurrency: number;
   maxPlaylistNameLength: number;
   maxDescriptionLength: number;
+  /**
+   * Precision of the platform's "date added" field. Consecutive adds are spaced by this much so
+   * "recently added" sorting reproduces the source order (tracks added in one request tie).
+   * 0 means no spacing is needed.
+   */
+  addedAtResolutionMs: number;
+  /** addTracks honours `options.position` (insert at an index instead of appending). */
+  supportsInsertPosition: boolean;
 }
 
 export interface CreatePlaylistInput {
@@ -40,6 +48,11 @@ export interface TrackSearchQuery {
   album?: string | null;
   durationMs?: number | null;
   isrc?: string | null;
+}
+
+export interface AddTracksOptions {
+  /** Zero-based index where the first track is inserted; omitted = append. */
+  position?: number;
 }
 
 export interface AddTracksResult {
@@ -66,7 +79,7 @@ export interface MusicPlatformAdapter {
   getPlaylistSnapshotToken(playlistId: string): Promise<string | null>;
   createPlaylist(input: CreatePlaylistInput): Promise<PlaylistSummary>;
   updatePlaylist(playlistId: string, input: UpdatePlaylistInput): Promise<void>;
-  addTracks(playlistId: string, tracks: NormalizedTrack[]): Promise<AddTracksResult>;
+  addTracks(playlistId: string, tracks: NormalizedTrack[], options?: AddTracksOptions): Promise<AddTracksResult>;
   removeTracks(playlistId: string, entries: ReadonlyArray<Pick<PlaylistEntry, "itemRef">>): Promise<void>;
   searchTracks(query: TrackSearchQuery, options?: { limit?: number }): Promise<NormalizedTrack[]>;
   getTrack(externalId: string): Promise<NormalizedTrack | null>;

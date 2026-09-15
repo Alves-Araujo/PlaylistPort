@@ -27,6 +27,7 @@ export function migrationItemFromRow(row: MigrationItem): MigrationItemRecord {
     id: row.id,
     position: row.position,
     sourceTrack: row.sourceTrack as unknown as NormalizedTrack,
+    sourceAddedAt: row.sourceAddedAt,
     status: row.status,
     matchScore: row.matchScore,
     matchMethod: row.matchMethod,
@@ -73,7 +74,7 @@ export class PrismaMigrationStore implements MigrationStore {
     return this.prisma.migrationItem.count({ where: { jobId } });
   }
 
-  async createItems(jobId: string, items: Array<{ position: number; sourceTrack: NormalizedTrack }>): Promise<void> {
+  async createItems(jobId: string, items: Array<{ position: number; sourceTrack: NormalizedTrack; sourceAddedAt?: Date | null }>): Promise<void> {
     for (const batch of chunk(items, 500)) {
       await this.prisma.migrationItem.createMany({
         data: batch.map((item) => ({
@@ -81,6 +82,7 @@ export class PrismaMigrationStore implements MigrationStore {
           position: item.position,
           sourceExternalId: item.sourceTrack.externalId,
           sourceTrack: json(item.sourceTrack),
+          sourceAddedAt: item.sourceAddedAt ?? null,
         })),
         skipDuplicates: true,
       });

@@ -36,7 +36,7 @@ export class InMemoryMigrationStore implements MigrationStore {
     return [...this.items.values()].filter((i) => i.jobId === jobId).length;
   }
 
-  async createItems(jobId: string, items: Array<{ position: number; sourceTrack: NormalizedTrack }>): Promise<void> {
+  async createItems(jobId: string, items: Array<{ position: number; sourceTrack: NormalizedTrack; sourceAddedAt?: Date | null }>): Promise<void> {
     const existing = new Set([...this.items.values()].filter((i) => i.jobId === jobId).map((i) => i.position));
     for (const item of items) {
       if (existing.has(item.position)) continue;
@@ -47,6 +47,7 @@ export class InMemoryMigrationStore implements MigrationStore {
         jobId,
         position: item.position,
         sourceTrack: item.sourceTrack,
+        sourceAddedAt: item.sourceAddedAt ?? null,
         status: "PENDING",
         matchScore: null,
         matchMethod: null,

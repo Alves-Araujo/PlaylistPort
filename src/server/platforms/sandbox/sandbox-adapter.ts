@@ -5,6 +5,7 @@ import { normalizeText } from "../../matching/normalize";
 import { SPOTIFY_CAPABILITIES } from "../spotify/spotify-adapter";
 import { parseSpotifyTrackUrl } from "../spotify/spotify-mappers";
 import type {
+  AddTracksOptions,
   AddTracksResult,
   CreatePlaylistInput,
   MusicPlatformAdapter,
@@ -117,7 +118,7 @@ export class SandboxAdapter implements MusicPlatformAdapter {
     const playlist = this.findPlaylist(await this.store.read(), playlistId);
     return playlist.entries.flatMap((entry, position) => {
       const track = this.catalog.get(entry.trackId);
-      return track ? [{ itemRef: entry.itemRef, position, track }] : [];
+      return track ? [{ itemRef: entry.itemRef, position, addedAt: entry.addedAt ?? null, track }] : [];
     });
   }
 
@@ -149,19 +150,21 @@ export class SandboxAdapter implements MusicPlatformAdapter {
     });
   }
 
-  async addTracks(playlistId: string, tracks: NormalizedTrack[]): Promise<AddTracksResult> {
+  async addTracks(playlistId: string, tracks: NormalizedTrack[], options: AddTracksOptions = {}): Promise<AddTracksResult> {
     await this.delay(3);
     return this.store.update((state) => {
       const playlist = this.findPlaylist(state, playlistId);
-      const entries: PlaylistEntry[] = tracks.map((track) => {
+      const entries: PlaylistEntry[] = tracks.map((track, offset) => {
         const known = this.catalog.get(track.externalId);
         if (!known) {
           throw new PlatformError({ platform: this.platform, code: "BAD_REQUEST", message: `Unknown sandbox track ${track.externalId}.` });
         }
         state.sequence += 1;
         const itemRef = this.platform === "SPOTIFY" ? known.uri! : `sbi_${state.sequence}`;
-        playlist.entries.push({ itemRef, trackId: known.externalId });
-        return { itemRef, position: playlist.entries.length - 1, track: known };
+        const index =
+          options.position === undefined ? playlist.entries.length : Math.min(Math.max(options.position + offset, 0), playlist.entries.length);
+        playlist.entries.splice(index, 0, { itemRef, trackId: known.externalId, addedAt: new Date().toISOString() });
+        return { itemRef, position: index, track: known };
       });
       playlist.version += 1;
       return { entries };

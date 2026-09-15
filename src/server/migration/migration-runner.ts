@@ -1,7 +1,7 @@
 import { AppError, PlatformError, QuotaExceededError, isJobFatal, toAppError } from "@/domain/errors";
 import type { NormalizedTrack } from "@/domain/music";
 import { platformName } from "@/domain/platform";
-import { chunk, mapWithConcurrency } from "@/lib/async";
+import { chunk, mapWithConcurrency, sleep as defaultSleep } from "@/lib/async";
 import { logEvent } from "@/lib/logger";
 import { systemClock, type Clock } from "@/lib/time";
 import type { ScoredCandidate } from "../matching/scorer";
@@ -16,8 +16,10 @@ import type {
 } from "./types";
 
 const MATCH_BATCH_SIZE = 20;
-const ADD_BATCH_SIZE = 100;
+const MAX_ITEMS = 100_000;
 const DEFAULT_MAX_RUNS = 12;
+/** Safety margin on top of the platform's "date added" precision. */
+const ADD_SPACING_MARGIN_MS = 150;
 const PERMANENT_ERROR_CODES = new Set(["REAUTH_REQUIRED", "FORBIDDEN", "NOT_FOUND", "VALIDATION", "UNSUPPORTED", "BAD_REQUEST"]);
 
 export interface MatchPreferences {
@@ -31,6 +33,7 @@ export interface MigrationRunnerDeps {
   matcher: TrackMatcher;
   getMatchPreferences(userId: string): Promise<MatchPreferences>;
   clock?: Clock;
+  sleep?: (ms: number) => Promise<void>;
   maxRuns?: number;
 }
 
@@ -44,20 +47,64 @@ export type MigrationRunOutcome =
 
 type AddOutcome = { ok: true; itemRef: string | null } | { ok: false; error: AppError };
 
+interface Placement {
+  /** Source positions of the tracks this migration has already added to the target. */
+  addedPositions: number[];
+  /** Tracks in the target that came from elsewhere (they stay before the migrated ones). */
+  base: number;
+  /** Current length of the target playlist. */
+  length: number;
+}
+
 function toStoredCandidate(candidate: ScoredCandidate): StoredCandidate {
   return { track: candidate.track, score: candidate.score, confidence: candidate.confidence, breakdown: candidate.breakdown };
+}
+
+/**
+ * Order in which tracks are added: oldest "date added" first, so the target's "recently added"
+ * sort matches the source. Ties (same second) follow the playlist's own direction — many
+ * YouTube Music playlists keep the newest songs at the top. Undated tracks keep playlist order.
+ */
+export function chronologicalOrder(items: readonly MigrationItemRecord[]): MigrationItemRecord[] {
+  const dated = items.filter((i) => i.sourceAddedAt).sort((a, b) => a.position - b.position);
+  let rising = 0;
+  let falling = 0;
+  for (let i = 1; i < dated.length; i++) {
+    const delta = dated[i]!.sourceAddedAt!.getTime() - dated[i - 1]!.sourceAddedAt!.getTime();
+    if (delta > 0) rising++;
+    else if (delta < 0) falling++;
+  }
+  const newestFirst = falling > rising;
+  return [...items].sort((a, b) => {
+    const ta = a.sourceAddedAt?.getTime() ?? Number.NEGATIVE_INFINITY;
+    const tb = b.sourceAddedAt?.getTime() ?? Number.NEGATIVE_INFINITY;
+    if (ta !== tb) return ta - tb;
+    return newestFirst ? b.position - a.position : a.position - b.position;
+  });
+}
+
+/** Index that puts a track at its source position relative to the tracks already added. */
+export function insertionIndex(addedPositions: readonly number[], position: number, base: number, length: number): number {
+  const before = addedPositions.filter((p) => p < position).length;
+  return Math.min(base + before, length);
 }
 
 /**
  * Executes a migration job. Designed to be re-entrant: every step is persisted, so the job can
  * be paused (quota), retried (transient errors) or resumed after a crash without duplicating
  * tracks in the destination playlist.
+ *
+ * Two phases: every track is matched first, then tracks are added one by one in the source's
+ * chronological order, each at its source position. This makes both the playlist order and
+ * the "recently added" sort identical to the source.
  */
 export class MigrationRunner {
   private readonly clock: Clock;
+  private readonly sleep: (ms: number) => Promise<void>;
 
   constructor(private readonly deps: MigrationRunnerDeps) {
     this.clock = deps.clock ?? systemClock;
+    this.sleep = deps.sleep ?? ((ms) => defaultSleep(ms));
   }
 
   async run(jobId: string): Promise<MigrationRunOutcome> {
@@ -95,7 +142,13 @@ export class MigrationRunner {
 
       if ((await store.countItems(jobId)) === 0) {
         const entries = await source.getPlaylistTracks(job.sourcePlaylistId);
-        await store.createItems(jobId, entries.map((entry, position) => ({ position, sourceTrack: entry.track })));
+        await store.createItems(
+          jobId,
+          entries.map((entry, position) => {
+            const addedAt = entry.addedAt ? new Date(entry.addedAt) : null;
+            return { position, sourceTrack: entry.track, sourceAddedAt: addedAt && !Number.isNaN(addedAt.getTime()) ? addedAt : null };
+          }),
+        );
         await store.updateJob(jobId, { totalTracks: entries.length });
       }
 
@@ -106,23 +159,28 @@ export class MigrationRunner {
       const localCandidates = existing.map((e) => e.track);
       const preferences = await this.deps.getMatchPreferences(job.userId);
 
+      // Phase 1: find every track.
       for (;;) {
-        const latest = await store.getJob(jobId);
-        if (latest?.status === "CANCELLED") return { status: "CANCELLED" };
-
-        const matched = await store.listItems(jobId, ["MATCHED"], ADD_BATCH_SIZE);
-        if (matched.length > 0) {
-          await this.addMatched(target, targetPlaylistId, matched, present);
-          await this.saveCounters(jobId);
-          continue;
-        }
-
+        if (await this.isCancelled(jobId)) return { status: "CANCELLED" };
         const pending = await store.listItems(jobId, ["PENDING"], MATCH_BATCH_SIZE);
         if (pending.length === 0) break;
         await mapWithConcurrency(pending, target.capabilities.recommendedConcurrency, (item) =>
           this.matchItem(job, item, target, preferences, present, localCandidates),
         );
         await this.saveCounters(jobId);
+      }
+
+      // Phase 2: add in chronological order, at the source positions.
+      const matched = chronologicalOrder(await store.listItems(jobId, ["MATCHED"], MAX_ITEMS));
+      if (matched.length > 0) {
+        const added = await store.listItems(jobId, ["ADDED"], MAX_ITEMS);
+        const placement: Placement = {
+          addedPositions: added.map((i) => i.position),
+          base: Math.max(0, existing.length - added.length),
+          length: existing.length,
+        };
+        const outcome = await this.addMatched(jobId, target, targetPlaylistId, matched, present, placement);
+        if (outcome === "CANCELLED") return { status: "CANCELLED" };
       }
 
       const counters = await store.summarize(jobId);
@@ -142,6 +200,10 @@ export class MigrationRunner {
     } catch (caught) {
       return this.handleRunError(job, caught);
     }
+  }
+
+  private async isCancelled(jobId: string): Promise<boolean> {
+    return (await this.deps.store.getJob(jobId))?.status === "CANCELLED";
   }
 
   private async handleRunError(job: MigrationJobRecord, caught: unknown): Promise<MigrationRunOutcome> {
@@ -174,9 +236,7 @@ export class MigrationRunner {
     const maxRuns = this.deps.maxRuns ?? DEFAULT_MAX_RUNS;
     if (!PERMANENT_ERROR_CODES.has(error.code) && job.runCount + 1 < maxRuns) {
       const delayMs =
-        caught instanceof PlatformError && caught.retryAfterMs
-          ? caught.retryAfterMs
-          : Math.min(30_000 * 2 ** job.runCount, 30 * 60_000);
+        caught instanceof PlatformError && caught.retryAfterMs ? caught.retryAfterMs : Math.min(30_000 * 2 ** job.runCount, 30 * 60_000);
       const retryAt = new Date(now.getTime() + delayMs);
       await store.updateJob(job.id, { ...counters, status: "QUEUED", resumeAt: retryAt, errorCode: error.code, errorMessage: error.userMessage });
       logEvent("migration.failed", { jobId: job.id, retrying: true, retryAt, error: caught }, "warn");
@@ -263,13 +323,24 @@ export class MigrationRunner {
   }
 
   private async addMatched(
+    jobId: string,
     target: MusicPlatformAdapter,
     playlistId: string,
     items: MigrationItemRecord[],
     present: Set<string>,
-  ): Promise<void> {
+    placement: Placement,
+  ): Promise<"DONE" | "CANCELLED"> {
     const { store } = this.deps;
-    for (const batch of chunk(items, target.capabilities.maxAddBatchSize)) {
+    const resolution = target.capabilities.addedAtResolutionMs;
+    // Distinct "date added" values require one track per request.
+    const batchSize = resolution > 0 ? 1 : target.capabilities.maxAddBatchSize;
+    const usePositions = target.capabilities.supportsInsertPosition && batchSize === 1;
+    let lastAddAt: number | null = null;
+    let sinceSave = 0;
+
+    for (const batch of chunk(items, batchSize)) {
+      if (await this.isCancelled(jobId)) return "CANCELLED";
+
       const fresh: MigrationItemRecord[] = [];
       for (const item of batch) {
         const targetId = item.targetTrack?.externalId;
@@ -284,11 +355,20 @@ export class MigrationRunner {
       }
       if (fresh.length === 0) continue;
 
-      const outcomes = await this.tryAdd(target, playlistId, fresh);
+      if (resolution > 0 && lastAddAt !== null) {
+        const wait = resolution + ADD_SPACING_MARGIN_MS - (this.clock.now().getTime() - lastAddAt);
+        if (wait > 0) await this.sleep(wait);
+      }
+      const position = usePositions ? insertionIndex(placement.addedPositions, fresh[0]!.position, placement.base, placement.length) : undefined;
+      const outcomes = await this.tryAdd(target, playlistId, fresh, position);
+      lastAddAt = this.clock.now().getTime();
+
       for (const [index, item] of fresh.entries()) {
         const outcome = outcomes[index]!;
         if (outcome.ok) {
           await store.updateItem(item.id, { status: "ADDED", targetItemRef: outcome.itemRef, errorCode: null, errorMessage: null });
+          placement.addedPositions.push(item.position);
+          placement.length++;
         } else {
           present.delete(item.targetTrack!.externalId);
           await store.updateItem(item.id, {
@@ -299,13 +379,24 @@ export class MigrationRunner {
           });
         }
       }
+
+      if (++sinceSave >= 10) {
+        await this.saveCounters(jobId);
+        sinceSave = 0;
+      }
     }
+    await this.saveCounters(jobId);
+    return "DONE";
   }
 
   /** Adds a batch; when the platform rejects it, retries one by one to isolate the failing track. */
-  private async tryAdd(target: MusicPlatformAdapter, playlistId: string, items: MigrationItemRecord[]): Promise<AddOutcome[]> {
+  private async tryAdd(target: MusicPlatformAdapter, playlistId: string, items: MigrationItemRecord[], position?: number): Promise<AddOutcome[]> {
     try {
-      const { entries } = await target.addTracks(playlistId, items.map((i) => i.targetTrack!));
+      const { entries } = await target.addTracks(
+        playlistId,
+        items.map((i) => i.targetTrack!),
+        position === undefined ? undefined : { position },
+      );
       return items.map((_, index) => ({ ok: true as const, itemRef: entries[index]?.itemRef ?? null }));
     } catch (caught) {
       if (!(caught instanceof PlatformError) || isJobFatal(caught)) throw caught;

@@ -45,6 +45,8 @@ export interface MigrationItemRecord {
   id: string;
   position: number;
   sourceTrack: NormalizedTrack;
+  /** When the track was added to the source playlist, if the platform reports it. */
+  sourceAddedAt: Date | null;
   status: MigrationItemStatus;
   matchScore: number | null;
   matchMethod: MatchMethod | null;
@@ -97,7 +99,7 @@ export interface MigrationStore {
   updateJob(jobId: string, patch: MigrationJobPatch): Promise<void>;
   countItems(jobId: string): Promise<number>;
   /** Idempotent: positions that already exist are ignored. */
-  createItems(jobId: string, items: Array<{ position: number; sourceTrack: NormalizedTrack }>): Promise<void>;
+  createItems(jobId: string, items: Array<{ position: number; sourceTrack: NormalizedTrack; sourceAddedAt?: Date | null }>): Promise<void>;
   /** Items ordered by position. */
   listItems(jobId: string, statuses: MigrationItemStatus[], limit: number): Promise<MigrationItemRecord[]>;
   updateItem(itemId: string, patch: MigrationItemPatch): Promise<void>;

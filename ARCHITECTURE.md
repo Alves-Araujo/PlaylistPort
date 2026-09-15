@@ -139,7 +139,8 @@ stateDiagram-v2
 1. Snapshot das faixas de origem em `MigrationItem` (idempotente por `jobId + position`).
 2. Criação da playlist de destino, com o id salvo imediatamente.
 3. **Releitura do destino a cada execução**: faixas já presentes viram `ALREADY_PRESENT`. É isso que impede duplicação quando o processo morre entre a escrita na plataforma e a atualização no banco.
-4. Matching em lotes de 20, com concorrência pela capability da plataforma. Adições entre lotes, para o progresso aparecer aos poucos.
+4. **Fase 1 — matching** de todas as faixas, em lotes de 20, com concorrência pela capability da plataforma.
+   **Fase 2 — adição na ordem cronológica da origem** (data de adição, da mais antiga para a mais nova), uma faixa por vez com `addedAtResolutionMs` + margem de intervalo (Spotify e YouTube gravam a data com precisão de segundos; faixas adicionadas na mesma chamada empatam) e **inseridas na posição original** (`insertionIndex`). Assim tanto a ordem da playlist quanto a ordenação por "adicionadas recentemente" ficam iguais à origem, inclusive em playlists com as mais novas no topo. Faixas resolvidas depois na revisão entram na posição certa, mas com a data do momento da confirmação.
 5. Erros **por faixa** não interrompem o job. Um lote rejeitado é refeito item a item para isolar a faixa problemática.
 6. Erros **de job**: cota → `WAITING_QUOTA`; rate limit, indisponibilidade ou erro interno → retry com backoff; reautenticação, permissão ou playlist removida → `FAILED`.
 7. A UI faz polling de `GET /api/migrations/:id`. Fechar a página não afeta o job.

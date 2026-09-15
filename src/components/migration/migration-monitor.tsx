@@ -16,12 +16,12 @@ import { Alert, Spinner } from "../ui/feedback";
 import { Progress } from "../ui/progress";
 import { MigrationReport } from "./migration-report";
 
-function headline(job: MigrationJobDto): string {
+function headline(job: MigrationJobDto, phase: "matching" | "adding" | null): string {
   switch (job.status) {
     case "QUEUED":
       return "Preparando migração…";
     case "RUNNING":
-      return "Migrando playlist…";
+      return phase === "matching" ? "Procurando as músicas…" : phase === "adding" ? "Adicionando na ordem original…" : "Migrando playlist…";
     case "WAITING_QUOTA":
       return "Migração pausada";
     case "COMPLETED":
@@ -56,7 +56,14 @@ export function MigrationMonitor({ initial }: { initial: MigrationDetailDto }) {
   const active = isMigrationActive(job.status);
   const now = useNow(5_000);
 
-  const percent = job.totalTracks > 0 ? Math.round((job.processedTracks / job.totalTracks) * 100) : 0;
+  const pendingCount = detail.items.filter((i) => i.status === "PENDING").length;
+  const matchedCount = detail.items.filter((i) => i.status === "MATCHED").length;
+  const phase = job.status !== "RUNNING" ? null : pendingCount > 0 ? "matching" : matchedCount > 0 ? "adding" : null;
+  // Each track counts half once it has been looked up and fully once it is finished.
+  const decided = detail.items.length > 0 ? detail.items.length - pendingCount : 0;
+  const progressMax = Math.max(job.totalTracks, detail.items.length, 1) * 2;
+  const progressValue = Math.min(decided + job.processedTracks, progressMax);
+  const percent = Math.round((progressValue / progressMax) * 100);
   const staleQueue = job.status === "QUEUED" && now - new Date(job.createdAt).getTime() > 20_000;
 
   const act = async (path: "cancel" | "retry") => {
@@ -98,7 +105,7 @@ export function MigrationMonitor({ initial }: { initial: MigrationDetailDto }) {
               <div className="flex items-center gap-2">
                 {active && job.status !== "WAITING_QUOTA" && <Spinner className="text-accent" label="Em andamento" />}
                 <h1 className="text-xl font-semibold tracking-tight sm:text-2xl" aria-live="polite">
-                  {headline(job)}
+                  {headline(job, phase)}
                 </h1>
               </div>
               <p className="flex flex-wrap items-center gap-2 text-sm text-muted">
@@ -117,12 +124,17 @@ export function MigrationMonitor({ initial }: { initial: MigrationDetailDto }) {
               <span className="font-medium tabular-nums">{percent}%</span>
             </div>
             <Progress
-              value={job.processedTracks}
-              max={Math.max(job.totalTracks, 1)}
+              value={progressValue}
+              max={progressMax}
               label="Progresso da migração"
               tone={job.status === "COMPLETED" ? "success" : job.status === "WAITING_QUOTA" ? "warning" : "accent"}
               indeterminate={job.status === "QUEUED" && job.processedTracks === 0}
             />
+            {phase === "adding" && (
+              <p className="text-xs text-muted">
+                As músicas entram uma a uma, com cerca de 1 segundo de intervalo, para que a ordem e a data de adição fiquem iguais às da playlist original.
+              </p>
+            )}
           </div>
 
           <dl className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">

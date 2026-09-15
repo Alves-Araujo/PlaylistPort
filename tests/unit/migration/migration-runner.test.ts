@@ -3,11 +3,12 @@ import { PlatformError, QuotaExceededError } from "@/domain/errors";
 import type { NormalizedTrack } from "@/domain/music";
 import { TrackMatcher } from "@/server/matching/track-matcher";
 import { InMemoryMigrationStore } from "@/server/migration/in-memory-migration-store";
-import { MigrationRunner } from "@/server/migration/migration-runner";
-import type { MigrationJobRecord } from "@/server/migration/types";
+import { MigrationRunner, chronologicalOrder, insertionIndex, type MigrationRunnerDeps } from "@/server/migration/migration-runner";
+import type { MigrationItemRecord, MigrationJobRecord } from "@/server/migration/types";
+import type { AddTracksOptions } from "@/server/platforms/types";
 import { sandboxYouTubeId } from "@/server/platforms/sandbox/catalog";
 import type { SandboxAdapter } from "@/server/platforms/sandbox/sandbox-adapter";
-import { createSandboxPair } from "../../helpers/fixtures";
+import { createSandboxPair, noSleep } from "../../helpers/fixtures";
 
 function job(overrides: Partial<MigrationJobRecord> = {}): MigrationJobRecord {
   return {
@@ -36,7 +37,7 @@ describe("MigrationRunner", () => {
   let spotify: SandboxAdapter;
   let youtube: SandboxAdapter;
 
-  function runner() {
+  function runner(overrides: Partial<MigrationRunnerDeps> = {}) {
     const adapters: Record<string, SandboxAdapter> = { spotify, youtube };
     return new MigrationRunner({
       store,
@@ -44,6 +45,8 @@ describe("MigrationRunner", () => {
       getAdapter: async (id) => adapters[id]!,
       getMatchPreferences: async () => ({ thresholds: {}, allowAi: false }),
       clock: { now: () => new Date("2026-09-14T12:00:00Z") },
+      sleep: noSleep,
+      ...overrides,
     });
   }
 
@@ -172,5 +175,71 @@ describe("MigrationRunner", () => {
   it("stops when the job is cancelled", async () => {
     store.jobs.get("job1")!.status = "CANCELLED";
     expect((await runner().run("job1")).status).toBe("CANCELLED");
+  });
+
+  it("adds tracks oldest-first, spaced apart and at their source positions (newest-first source playlist)", async () => {
+    store.jobs.set(
+      "job1",
+      job({
+        sourceConnectionId: "youtube",
+        targetConnectionId: "spotify",
+        sourcePlatform: "YOUTUBE",
+        targetPlatform: "SPOTIFY",
+        sourcePlaylistId: "sbpl_road_trip",
+        sourcePlaylistName: "Road Trip Mix",
+        targetPlaylistName: "Road Trip Mix",
+      }),
+    );
+    // Like the user's YouTube Music playlist: the song at the top is the most recently added.
+    const readSource = youtube.getPlaylistTracks.bind(youtube);
+    youtube.getPlaylistTracks = async (id: string) =>
+      (await readSource(id)).map((entry) => ({ ...entry, addedAt: new Date(Date.UTC(2026, 0, 30 - entry.position)).toISOString() }));
+
+    const addOrder: string[] = [];
+    const addToSpotify = spotify.addTracks.bind(spotify);
+    spotify.addTracks = async (playlistId: string, tracks: NormalizedTrack[], options?: AddTracksOptions) => {
+      addOrder.push(...tracks.map((t) => t.externalId));
+      return addToSpotify(playlistId, tracks, options);
+    };
+    const sleeps: number[] = [];
+
+    const outcome = await runner({ sleep: async (ms) => void sleeps.push(ms) }).run("job1");
+    expect(outcome.status).toBe("COMPLETED");
+
+    const items = store.itemsOf("job1");
+    expect(items.map((i) => i.status)).toEqual(["ADDED", "ADDED", "ADDED", "ADDED"]);
+    const bySourcePosition = items.map((i) => i.targetTrack!.externalId);
+
+    expect(addOrder).toEqual([...bySourcePosition].reverse());
+    const finalOrder = (await spotify.getPlaylistTracks(store.jobs.get("job1")!.targetPlaylistId!)).map((e) => e.track.externalId);
+    expect(finalOrder).toEqual(bySourcePosition);
+    expect(sleeps).toHaveLength(bySourcePosition.length - 1);
+    expect(Math.min(...sleeps)).toBeGreaterThanOrEqual(1000);
+  });
+});
+
+describe("migration ordering helpers", () => {
+  const item = (position: number, addedAt: string | null) =>
+    ({ id: `i${position}`, position, sourceAddedAt: addedAt ? new Date(addedAt) : null }) as MigrationItemRecord;
+
+  it("orders by date added and breaks same-second ties following the playlist's direction", () => {
+    const newestFirst = [
+      item(0, "2026-03-01T00:00:01Z"),
+      item(1, "2026-03-01T00:00:01Z"),
+      item(2, "2026-02-01T00:00:00Z"),
+      item(3, "2026-01-01T00:00:00Z"),
+    ];
+    expect(chronologicalOrder(newestFirst).map((i) => i.position)).toEqual([3, 2, 1, 0]);
+
+    const oldestFirst = [item(0, "2026-01-01T00:00:00Z"), item(1, "2026-02-01T00:00:00Z"), item(2, "2026-02-01T00:00:00Z")];
+    expect(chronologicalOrder(oldestFirst).map((i) => i.position)).toEqual([0, 1, 2]);
+
+    expect(chronologicalOrder([item(1, null), item(0, null)]).map((i) => i.position)).toEqual([0, 1]);
+  });
+
+  it("computes insertion indexes relative to the tracks already added", () => {
+    expect(insertionIndex([], 5, 0, 0)).toBe(0);
+    expect(insertionIndex([0, 7], 5, 2, 4)).toBe(3);
+    expect(insertionIndex([0, 1, 2], 9, 10, 4)).toBe(4);
   });
 });

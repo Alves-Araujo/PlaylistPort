@@ -134,7 +134,7 @@ export interface SandboxPlaylistState {
   description: string | null;
   visibility: Visibility;
   version: number;
-  entries: Array<{ itemRef: string; trackId: string }>;
+  entries: Array<{ itemRef: string; trackId: string; addedAt?: string }>;
 }
 
 export interface SandboxState {

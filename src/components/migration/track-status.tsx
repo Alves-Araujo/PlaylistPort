@@ -1,11 +1,11 @@
-import { CircleAlert, CircleCheck, CircleDashed, CircleX, LoaderCircle, SkipForward, TriangleAlert } from "lucide-react";
+import { CircleAlert, CircleCheck, CircleDashed, CircleX, Clock, SkipForward, TriangleAlert } from "lucide-react";
 import type { MatchConfidenceDto, MigrationItemStatusDto } from "@/lib/api-types";
 import { cn } from "@/lib/cn";
 import { Badge, type BadgeTone } from "../ui/badge";
 
 const STATUS: Record<MigrationItemStatusDto, { label: string; icon: typeof CircleCheck; className: string }> = {
   PENDING: { label: "Aguardando", icon: CircleDashed, className: "text-muted" },
-  MATCHED: { label: "Adicionando", icon: LoaderCircle, className: "text-accent animate-spin" },
+  MATCHED: { label: "Encontrada · aguardando para adicionar", icon: Clock, className: "text-accent" },
   ADDED: { label: "Adicionada", icon: CircleCheck, className: "text-success" },
   ALREADY_PRESENT: { label: "Já estava na playlist", icon: CircleCheck, className: "text-muted" },
   NEEDS_REVIEW: { label: "Precisa de revisão", icon: TriangleAlert, className: "text-warning" },

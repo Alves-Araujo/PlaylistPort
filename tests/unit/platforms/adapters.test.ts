@@ -101,6 +101,14 @@ describe("SpotifyAdapter", () => {
     expect(removal.url.pathname).toBe("/v1/playlists/p1/items");
     expect(JSON.parse(removal.init.body as string)).toEqual({ items: [{ uri: "spotify:track:a" }, { uri: "spotify:track:b" }] });
   });
+
+  it("inserts tracks at a given position", async () => {
+    const { fetchImpl, calls } = createFetchMock(() => ({ status: 201, body: { snapshot_id: "s" } }));
+    const adapter = new SpotifyAdapter(tokens(), { fetchImpl, sleep: noSleep });
+    const result = await adapter.addTracks("p1", [{ platform: "SPOTIFY", externalId: "a", title: "a", artists: [] }], { position: 3 });
+    expect(JSON.parse(calls[0]!.init.body as string)).toEqual({ uris: ["spotify:track:a"], position: 3 });
+    expect(result.entries[0]!.position).toBe(3);
+  });
 });
 
 describe("YouTubeAdapter", () => {
@@ -168,5 +176,22 @@ describe("YouTubeAdapter", () => {
     await expect(adapter.removeTracks("pl", [{ itemRef: "gone" }])).resolves.toBeUndefined();
     expect(calls).toHaveLength(3);
     expect((await quota.usage())[0]!.used).toBe(150);
+  });
+
+  it("falls back to appending when the playlist rejects explicit positions", async () => {
+    const quota = ledger();
+    const bodies: Array<{ snippet: { position?: number } }> = [];
+    const { fetchImpl } = createFetchMock((_url, init) => {
+      const body = JSON.parse(init.body as string) as { snippet: { position?: number } };
+      bodies.push(body);
+      if (body.snippet.position !== undefined) {
+        return { status: 400, body: { error: { code: 400, errors: [{ reason: "manualSortRequired" }] } } };
+      }
+      return { body: { id: `item${bodies.length}`, snippet: { position: 7 } } };
+    });
+    const adapter = new YouTubeAdapter(tokens(), { fetchImpl, sleep: noSleep, quota, priority: "background" });
+    const result = await adapter.addTracks("pl", [{ platform: "YOUTUBE", externalId: "vid00000001", title: "a", artists: [] }], { position: 2 });
+    expect(bodies.map((b) => b.snippet.position)).toEqual([2, undefined]);
+    expect(result.entries[0]).toMatchObject({ itemRef: "item2", position: 7 });
   });
 });

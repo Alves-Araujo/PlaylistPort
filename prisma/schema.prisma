@@ -314,6 +314,8 @@ model MigrationItem {
   sourceExternalId String?
   /// NormalizedTrack snapshot of the source track.
   sourceTrack      Json
+  /// When the track was added to the source playlist (tracks are added to the target in this order).
+  sourceAddedAt    DateTime?
   status           MigrationItemStatus @default(PENDING)
   matchScore       Int?
   matchMethod      MatchMethod?

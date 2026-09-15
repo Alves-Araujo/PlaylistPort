@@ -5,6 +5,7 @@ import { HttpClient, type HttpClientOptions, type HttpRequest } from "@/lib/http
 import { withAuthRetry } from "../auth-retry";
 import type {
   AccessTokenProvider,
+  AddTracksOptions,
   AddTracksResult,
   CreatePlaylistInput,
   MusicPlatformAdapter,
@@ -37,6 +38,9 @@ export const SPOTIFY_CAPABILITIES: PlatformCapabilities = {
   recommendedConcurrency: 3,
   maxPlaylistNameLength: 100,
   maxDescriptionLength: 300,
+  // added_at is stored with second precision.
+  addedAtResolutionMs: 1000,
+  supportsInsertPosition: true,
 };
 
 /** Search `limit` maximum since February 2026. */
@@ -158,16 +162,17 @@ export class SpotifyAdapter implements MusicPlatformAdapter {
     });
   }
 
-  async addTracks(playlistId: string, tracks: NormalizedTrack[]): Promise<AddTracksResult> {
+  async addTracks(playlistId: string, tracks: NormalizedTrack[], options: AddTracksOptions = {}): Promise<AddTracksResult> {
     const entries: PlaylistEntry[] = [];
     for (const batch of chunk(tracks, this.capabilities.maxAddBatchSize)) {
+      const position = options.position === undefined ? undefined : options.position + entries.length;
       await this.call<{ snapshot_id: string }>({
         method: "POST",
         url: `${SPOTIFY_API_BASE}/playlists/${encodeURIComponent(playlistId)}/items`,
         operation: "addTracks",
-        json: { uris: batch.map(spotifyUri) },
+        json: { uris: batch.map(spotifyUri), position },
       });
-      entries.push(...batch.map((track) => ({ itemRef: spotifyUri(track), position: -1, track })));
+      entries.push(...batch.map((track, index) => ({ itemRef: spotifyUri(track), position: position === undefined ? -1 : position + index, track })));
     }
     return { entries };
   }

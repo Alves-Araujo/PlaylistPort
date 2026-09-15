@@ -6,6 +6,7 @@ import type { QuotaLedger } from "../../quota/quota-ledger";
 import { withAuthRetry } from "../auth-retry";
 import type {
   AccessTokenProvider,
+  AddTracksOptions,
   AddTracksResult,
   CreatePlaylistInput,
   MusicPlatformAdapter,
@@ -43,6 +44,9 @@ export const YOUTUBE_CAPABILITIES: PlatformCapabilities = {
   recommendedConcurrency: 1,
   maxPlaylistNameLength: 150,
   maxDescriptionLength: 5000,
+  // snippet.publishedAt of a playlist item is stored with second precision.
+  addedAtResolutionMs: 1000,
+  supportsInsertPosition: true,
 };
 
 const PAGE_SIZE = 50;
@@ -255,21 +259,40 @@ export class YouTubeAdapter implements MusicPlatformAdapter {
     );
   }
 
-  async addTracks(playlistId: string, tracks: NormalizedTrack[]): Promise<AddTracksResult> {
+  async addTracks(playlistId: string, tracks: NormalizedTrack[], options: AddTracksOptions = {}): Promise<AddTracksResult> {
     const entries: PlaylistEntry[] = [];
+    let position = options.position;
     for (const track of tracks) {
-      const item = await this.call<YtPlaylistItem>(
-        {
-          method: "POST",
-          url: `${YOUTUBE_API_BASE}/playlistItems`,
-          query: { part: "snippet" },
-          operation: "addTracks",
-          json: { snippet: { playlistId, resourceId: { kind: "youtube#video", videoId: track.externalId } } },
-        },
-        "default",
-        YOUTUBE_QUOTA_COST.write,
-      );
+      const insert = (at: number | undefined) =>
+        this.call<YtPlaylistItem>(
+          {
+            method: "POST",
+            url: `${YOUTUBE_API_BASE}/playlistItems`,
+            query: { part: "snippet" },
+            operation: "addTracks",
+            json: {
+              snippet: {
+                playlistId,
+                resourceId: { kind: "youtube#video", videoId: track.externalId },
+                ...(at === undefined ? {} : { position: at }),
+              },
+            },
+          },
+          "default",
+          YOUTUBE_QUOTA_COST.write,
+        );
+
+      let item: YtPlaylistItem;
+      try {
+        item = await insert(position);
+      } catch (error) {
+        // Playlists not sorted manually reject explicit positions; append instead.
+        if (position === undefined || !(error instanceof PlatformError) || error.reason !== "manualSortRequired") throw error;
+        position = undefined;
+        item = await insert(undefined);
+      }
       entries.push({ itemRef: item.id, position: item.snippet?.position ?? -1, track });
+      if (position !== undefined) position++;
     }
     return { entries };
   }

@@ -142,6 +142,7 @@ describe.skipIf(!url)("Prisma-backed stores (PostgreSQL)", () => {
       matcher: new TrackMatcher({ cache }),
       getAdapter: async (id) => (id === spotifyConnection.id ? spotify : youtube),
       getMatchPreferences: async () => ({ thresholds: {}, allowAi: false }),
+      sleep: async () => {},
     });
     const createJob = () =>
       prisma.migrationJob.create({

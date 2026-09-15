@@ -191,6 +191,7 @@ Resumo. A análise completa, com trechos e fontes, está em [docs/API_FEASIBILIT
 | **Spotify:** itens só de playlists próprias ou colaborativas | Não migra playlists seguidas ou editoriais | UI marca como "não legível" |
 | **Spotify:** busca com `limit` ≤ 10 | Menos candidatos por busca | Até 2 consultas por faixa |
 | **Spotify:** remoção por URI remove todas as ocorrências | Duplicatas não são preservadas no sync | Sync trata playlists como conjuntos |
+| **Ambas:** "data de adição" gravada com precisão de segundos | Faixas adicionadas juntas empatam ao ordenar por "mais recentes" | A migração adiciona uma faixa por vez (~1 s de intervalo), da mais antiga para a mais nova, na posição original |
 | **Spotify:** proíbe enviar conteúdo a modelos de IA | IA indisponível em pares com Spotify | Gate `AI_DATA_POLICIES` |
 | **YouTube Music:** sem API oficial | Faixas são vídeos do YouTube | YouTube Data API; prefere vídeos "Topic" oficiais |
 | **YouTube:** 100 buscas/dia + 10.000 unidades/dia **por projeto** | ~100 faixas novas por dia rumo ao YouTube | Ledger de cota, pausa e retomada, cache global, link manual |
