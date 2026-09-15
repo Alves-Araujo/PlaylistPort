@@ -32,19 +32,19 @@ const HTTP_STATUS: Record<AppErrorCode, number> = {
 };
 
 const USER_MESSAGES: Record<AppErrorCode, string> = {
-  UNAUTHENTICATED: "Please sign in to continue.",
-  FORBIDDEN: "You don't have permission to do that.",
-  NOT_FOUND: "We couldn't find what you were looking for.",
-  VALIDATION: "Some of the information provided is invalid.",
-  CONFLICT: "This action conflicts with the current state. Refresh and try again.",
-  AUTH_EXPIRED: "Your session with this platform expired. We'll try to renew it automatically.",
-  REAUTH_REQUIRED: "Please reconnect this platform — its authorization is no longer valid.",
-  RATE_LIMITED: "The platform is limiting requests right now. We'll retry automatically.",
-  QUOTA_EXCEEDED: "The daily API quota for this platform is used up. Work resumes automatically after it resets.",
-  UNAVAILABLE: "The platform is temporarily unavailable. We'll retry automatically.",
-  BAD_REQUEST: "The platform rejected the request.",
-  UNSUPPORTED: "This operation isn't supported by the platform.",
-  INTERNAL: "Something went wrong on our side.",
+  UNAUTHENTICATED: "Entre na sua conta para continuar.",
+  FORBIDDEN: "Você não tem permissão para fazer isso.",
+  NOT_FOUND: "Não encontramos o que você procurava.",
+  VALIDATION: "Algumas informações enviadas são inválidas.",
+  CONFLICT: "Esta ação conflita com o estado atual. Atualize a página e tente novamente.",
+  AUTH_EXPIRED: "Sua sessão com esta plataforma expirou. Vamos tentar renová-la automaticamente.",
+  REAUTH_REQUIRED: "Reconecte esta plataforma — a autorização não é mais válida.",
+  RATE_LIMITED: "A plataforma está limitando as requisições agora. Vamos tentar de novo automaticamente.",
+  QUOTA_EXCEEDED: "A cota diária da API desta plataforma acabou. O trabalho continua automaticamente quando ela for renovada.",
+  UNAVAILABLE: "A plataforma está temporariamente indisponível. Vamos tentar de novo automaticamente.",
+  BAD_REQUEST: "A plataforma recusou a solicitação.",
+  UNSUPPORTED: "Esta operação não é suportada pela plataforma.",
+  INTERNAL: "Algo deu errado do nosso lado.",
 };
 
 export function userMessageFor(code: AppErrorCode): string {

@@ -73,7 +73,7 @@ export function sanitizeForLog(value: unknown, depth = 0): unknown {
 function createLogger(): Logger {
   return pino({
     level: process.env.LOG_LEVEL ?? (process.env.NODE_ENV === "test" ? "silent" : "info"),
-    base: { service: process.env.SERVICE_NAME ?? "tunebridge" },
+    base: { service: process.env.SERVICE_NAME ?? "playlistport" },
     timestamp: pino.stdTimeFunctions.isoTime,
     redact: {
       paths: [

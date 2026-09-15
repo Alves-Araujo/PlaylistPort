@@ -1,10 +1,13 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { ZodError } from "zod";
+import { z, ZodError } from "zod";
 import { AppError, PlatformError, toAppError } from "@/domain/errors";
 import type { ApiErrorBody } from "@/lib/api-types";
 import { getEnv } from "@/lib/env";
 import { logEvent } from "@/lib/logger";
 import { browserOrigin } from "./origin";
+
+// Validation messages in Brazilian Portuguese.
+z.config(z.locales.ptBR());
 
 export function ok<T>(data: T, init?: ResponseInit): NextResponse<{ data: T }> {
   return NextResponse.json({ data }, init);
@@ -16,7 +19,7 @@ export function errorResponse(error: unknown): NextResponse<ApiErrorBody> {
       {
         error: {
           code: "VALIDATION",
-          message: error.issues[0]?.message ?? "Some of the information provided is invalid.",
+          message: error.issues[0]?.message ?? "Algumas informações enviadas são inválidas.",
           issues: error.issues.map((i) => ({ path: i.path.join("."), message: i.message })),
         },
       },
@@ -67,6 +70,6 @@ export async function readJson(request: NextRequest): Promise<unknown> {
   try {
     return await request.json();
   } catch {
-    throw new AppError({ code: "VALIDATION", userMessage: "The request body must be valid JSON." });
+    throw new AppError({ code: "VALIDATION", userMessage: "O corpo da requisição precisa ser um JSON válido." });
   }
 }

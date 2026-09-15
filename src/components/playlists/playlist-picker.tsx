@@ -57,26 +57,26 @@ export function PlaylistPicker({ platform, name, value, onChange, availability }
 
   if (error) {
     return (
-      <Alert tone="danger" title="Couldn't load playlists" action={<Button size="sm" variant="outline" onClick={() => void reload()}>Try again</Button>}>
+      <Alert tone="danger" title="Não foi possível carregar as playlists" action={<Button size="sm" variant="outline" onClick={() => void reload()}>Tentar novamente</Button>}>
         {error.message}
       </Alert>
     );
   }
 
   if ((data?.playlists.length ?? 0) === 0) {
-    return <EmptyState icon={ListMusic} title="No playlists found" description="Create a playlist on the platform and it will show up here." />;
+    return <EmptyState icon={ListMusic} title="Nenhuma playlist encontrada" description="Crie uma playlist na plataforma e ela aparecerá aqui." />;
   }
 
   return (
     <div className="space-y-4">
       {data?.stale && (
-        <Alert tone="warning" title="Showing saved playlists">
+        <Alert tone="warning" title="Mostrando playlists salvas">
           {data.notice}
         </Alert>
       )}
       <div className="relative">
         <Search aria-hidden className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted" />
-        <Input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search playlists" aria-label="Search playlists" className="pl-9" />
+        <Input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Buscar playlists" aria-label="Buscar playlists" className="pl-9" />
       </div>
       <div role="radiogroup" aria-label="Playlists" className="grid max-h-[28rem] gap-3 overflow-y-auto p-0.5 sm:grid-cols-2">
         {playlists.map((playlist) => {
@@ -91,18 +91,11 @@ export function PlaylistPicker({ platform, name, value, onChange, availability }
                 state.disabled && "cursor-not-allowed opacity-55 hover:border-border",
               )}
             >
-              <input
-                type="radio"
-                name={name}
-                className="sr-only"
-                checked={checked}
-                disabled={state.disabled}
-                onChange={() => onChange(playlist)}
-              />
+              <input type="radio" name={name} className="sr-only" checked={checked} disabled={state.disabled} onChange={() => onChange(playlist)} />
               <PlaylistCover name={playlist.name} src={playlist.imageUrl} />
               <span className="min-w-0 flex-1">
                 <span className="block truncate text-sm font-medium">{playlist.name}</span>
-                <span className="block text-xs text-muted">{pluralize(playlist.trackCount, "track")}</span>
+                <span className="block text-xs text-muted">{pluralize(playlist.trackCount, "faixa")}</span>
                 {state.disabled && state.reason ? (
                   <span className="mt-1 flex items-center gap-1 text-xs text-muted">
                     <Lock aria-hidden className="size-3" /> {state.reason}
@@ -111,13 +104,11 @@ export function PlaylistPicker({ platform, name, value, onChange, availability }
                   playlist.description && <span className="mt-1 line-clamp-1 block text-xs text-muted">{playlist.description}</span>
                 )}
               </span>
-              {playlist.visibility !== "PUBLIC" && (
-                <Badge className="self-start">{playlist.visibility === "UNLISTED" ? "Unlisted" : "Private"}</Badge>
-              )}
+              {playlist.visibility !== "PUBLIC" && <Badge className="self-start">{playlist.visibility === "UNLISTED" ? "Não listada" : "Privada"}</Badge>}
             </label>
           );
         })}
-        {playlists.length === 0 && <p className="col-span-full py-6 text-center text-sm text-muted">No playlists match “{query}”.</p>}
+        {playlists.length === 0 && <p className="col-span-full py-6 text-center text-sm text-muted">Nenhuma playlist corresponde a “{query}”.</p>}
       </div>
     </div>
   );

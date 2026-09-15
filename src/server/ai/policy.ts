@@ -15,19 +15,19 @@ export const AI_DATA_POLICIES: Record<Platform, AiDataPolicy> = {
   SPOTIFY: {
     allowed: false,
     reason:
-      "Spotify Developer Policy: “Do not use the Spotify Platform or any Spotify Content to train a machine learning or AI model or otherwise ingest Spotify Content into a machine learning or AI model.”",
+      "A Política de Desenvolvedores do Spotify proíbe usar conteúdo do Spotify para treinar ou alimentar modelos de IA (“…or otherwise ingest Spotify Content into a machine learning or AI model”).",
     reference: "https://developer.spotify.com/policy",
   },
   YOUTUBE: {
     allowed: true,
     reason:
-      "YouTube API Services policies do not prohibit sending minimal metadata for a user-initiated task. Review with your compliance audit before production; use a provider configured not to retain or train on inputs.",
+      "As políticas dos Serviços de API do YouTube não proíbem enviar metadados mínimos para uma tarefa iniciada pelo usuário. Revise na auditoria de conformidade antes de produção e use um provedor que não retenha nem treine com os dados.",
     reference: "https://developers.google.com/youtube/terms/developer-policies",
   },
-  APPLE_MUSIC: { allowed: false, reason: "Terms not reviewed yet." },
-  DEEZER: { allowed: false, reason: "Terms not reviewed yet." },
-  TIDAL: { allowed: false, reason: "Terms not reviewed yet." },
-  AMAZON_MUSIC: { allowed: false, reason: "Terms not reviewed yet." },
+  APPLE_MUSIC: { allowed: false, reason: "Termos ainda não revisados." },
+  DEEZER: { allowed: false, reason: "Termos ainda não revisados." },
+  TIDAL: { allowed: false, reason: "Termos ainda não revisados." },
+  AMAZON_MUSIC: { allowed: false, reason: "Termos ainda não revisados." },
 };
 
 export interface AiPolicyDecision {

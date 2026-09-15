@@ -20,15 +20,14 @@ export function DisconnectButton({ platform }: { platform: PlatformDto }) {
     setBusy(true);
     setError(null);
     try {
-      const result = await apiFetch<{ revokedAtProvider: boolean; manualRevocationUrl: string | null }>(
-        `/api/connections/${platform.slug}`,
-        { method: "DELETE" },
-      );
+      const result = await apiFetch<{ revokedAtProvider: boolean; manualRevocationUrl: string | null }>(`/api/connections/${platform.slug}`, {
+        method: "DELETE",
+      });
       setOpen(false);
       if (!result.revokedAtProvider && result.manualRevocationUrl) setManualUrl(result.manualRevocationUrl);
       router.refresh();
     } catch (caught) {
-      setError(caught instanceof ApiClientError ? caught.message : "Couldn't disconnect.");
+      setError(caught instanceof ApiClientError ? caught.message : "Não foi possível desconectar.");
     } finally {
       setBusy(false);
     }
@@ -37,13 +36,13 @@ export function DisconnectButton({ platform }: { platform: PlatformDto }) {
   return (
     <>
       <Button variant="ghost" size="sm" onClick={() => setOpen(true)}>
-        <Unplug /> Disconnect
+        <Unplug /> Desconectar
       </Button>
       {manualUrl && (
         <Alert tone="info" className="mt-3 w-full">
-          Disconnected. {platform.name} doesn&apos;t let apps revoke access automatically — you can also remove it{" "}
+          Desconectado. O {platform.name} não permite que apps revoguem o acesso automaticamente — você também pode removê-lo{" "}
           <a href={manualUrl} target="_blank" rel="noreferrer">
-            in your account settings
+            nas configurações da sua conta
           </a>
           .
         </Alert>
@@ -51,13 +50,15 @@ export function DisconnectButton({ platform }: { platform: PlatformDto }) {
       <ConfirmDialog
         open={open}
         onOpenChange={setOpen}
-        title={`Disconnect ${platform.name}?`}
-        confirmLabel={busy ? "Disconnecting…" : "Disconnect"}
+        title={`Desconectar o ${platform.name}?`}
+        confirmLabel={busy ? "Desconectando…" : "Desconectar"}
         busy={busy}
         onConfirm={disconnect}
         description={
           <>
-            <p>Access will be revoked where possible and all data obtained from {platform.name} will be deleted, including syncs that use it.</p>
+            <p>
+              O acesso será revogado quando possível e todos os dados obtidos do {platform.name} serão apagados, incluindo as sincronizações que usam essa conta.
+            </p>
             {error && <p className="mt-2 font-medium text-danger">{error}</p>}
           </>
         }

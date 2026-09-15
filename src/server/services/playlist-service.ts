@@ -79,7 +79,7 @@ export async function getPlaylistDetail(userId: string, platform: Platform, play
   if (!playlist.canReadItems) {
     throw new AppError({
       code: "FORBIDDEN",
-      userMessage: "This playlist's tracks can't be read. Spotify only allows apps to read playlists you own or collaborate on.",
+      userMessage: "As faixas desta playlist não podem ser lidas. O Spotify só permite que apps leiam playlists que você criou ou em que colabora.",
     });
   }
   const tracks = await adapter.getPlaylistTracks(playlistId);

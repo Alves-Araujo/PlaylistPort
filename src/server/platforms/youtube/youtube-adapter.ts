@@ -141,7 +141,7 @@ export class YouTubeAdapter implements MusicPlatformAdapter {
         code: "FORBIDDEN",
         reason: "channelNotFound",
         message: "Authenticated Google account has no YouTube channel.",
-        userMessage: "Your Google account needs a YouTube channel before playlists can be created.",
+        userMessage: "Sua conta Google precisa de um canal do YouTube para criar playlists.",
       });
     }
     return {

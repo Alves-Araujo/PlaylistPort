@@ -4,20 +4,20 @@ import { ThemeToggle } from "../shell/theme-toggle";
 import { ButtonLink } from "../ui/button";
 
 const LINKS = [
-  { href: "#how-it-works", label: "How it works" },
-  { href: "#platforms", label: "Platforms" },
-  { href: "#matching", label: "Matching" },
-  { href: "#faq", label: "FAQ" },
+  { href: "#how-it-works", label: "Como funciona" },
+  { href: "#platforms", label: "Plataformas" },
+  { href: "#matching", label: "Correspondência" },
+  { href: "#faq", label: "Dúvidas" },
 ];
 
 export function SiteHeader({ signedIn }: { signedIn: boolean }) {
   return (
     <header className="sticky top-0 z-40 border-b border-transparent bg-background/75 backdrop-blur-md supports-[backdrop-filter]:border-border/60">
       <div className="mx-auto flex h-16 max-w-6xl items-center gap-6 px-4 sm:px-6">
-        <Link href="/" aria-label="Home">
+        <Link href="/" aria-label="Início">
           <Logo />
         </Link>
-        <nav aria-label="Primary" className="hidden md:block">
+        <nav aria-label="Principal" className="hidden md:block">
           <ul className="flex items-center gap-6 text-sm text-muted">
             {LINKS.map((link) => (
               <li key={link.href}>
@@ -32,15 +32,15 @@ export function SiteHeader({ signedIn }: { signedIn: boolean }) {
           <ThemeToggle />
           {signedIn ? (
             <ButtonLink href="/dashboard" size="sm">
-              Open dashboard
+              Abrir painel
             </ButtonLink>
           ) : (
             <>
               <ButtonLink href="/login" variant="ghost" size="sm" className="hidden sm:inline-flex">
-                Sign in
+                Entrar
               </ButtonLink>
               <ButtonLink href="/login" size="sm">
-                Get Started
+                Começar
               </ButtonLink>
             </>
           )}

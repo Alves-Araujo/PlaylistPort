@@ -10,10 +10,10 @@ export function FinalCta() {
       <div className="relative mx-auto max-w-4xl overflow-hidden rounded-3xl border border-border bg-surface px-6 py-14 text-center shadow-xs sm:px-12">
         <div aria-hidden className="pointer-events-none absolute inset-0 [background:radial-gradient(50%_60%_at_50%_0%,var(--accent-soft),transparent_70%)]" />
         <div className="relative">
-          <h2 className="text-balance text-3xl font-semibold tracking-tight sm:text-4xl">Bring your music with you.</h2>
-          <p className="mx-auto mt-4 max-w-md text-muted">Connect two accounts and move your first playlist in a couple of minutes.</p>
+          <h2 className="text-balance text-3xl font-semibold tracking-tight sm:text-4xl">Leve sua música com você.</h2>
+          <p className="mx-auto mt-4 max-w-md text-muted">Conecte duas contas e migre sua primeira playlist em poucos minutos.</p>
           <ButtonLink href="/login" size="lg" className="mt-8">
-            Get Started <ArrowRight />
+            Começar <ArrowRight />
           </ButtonLink>
         </div>
       </div>
@@ -28,24 +28,24 @@ export function SiteFooter() {
         <div className="space-y-2">
           <Logo />
           <p className="max-w-md text-xs text-muted">
-            Spotify, YouTube and YouTube Music are trademarks of their respective owners. {APP_NAME} is not affiliated with or endorsed by them.
+            Spotify, YouTube e YouTube Music são marcas de seus respectivos donos. O {APP_NAME} não é afiliado a elas nem endossado por elas.
           </p>
         </div>
-        <nav aria-label="Footer">
+        <nav aria-label="Rodapé">
           <ul className="flex flex-wrap gap-x-6 gap-y-2 text-sm text-muted">
             <li>
               <a href="#faq" className="hover:text-foreground">
-                FAQ
+                Dúvidas
               </a>
             </li>
             <li>
               <Link href="/privacy" className="hover:text-foreground">
-                Privacy
+                Privacidade
               </Link>
             </li>
             <li>
               <Link href="/login" className="hover:text-foreground">
-                Sign in
+                Entrar
               </Link>
             </li>
           </ul>

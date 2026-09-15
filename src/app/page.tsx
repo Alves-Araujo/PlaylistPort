@@ -26,7 +26,7 @@ export default async function LandingPage() {
           />
           <div className="mx-auto max-w-6xl pt-16 pb-20 text-center sm:pt-24 sm:pb-28">
             <Badge tone="accent" className="animate-fade-in">
-              <Sparkles aria-hidden className="size-3" /> Spotify ↔ YouTube Music is live
+              <Sparkles aria-hidden className="size-3" /> Spotify ↔ YouTube Music já disponível
             </Badge>
             <h1 className="mt-6 animate-slide-up text-balance text-[42px] leading-[1.05] font-semibold tracking-tight sm:text-6xl lg:text-7xl">
               {APP_TAGLINE}
@@ -36,10 +36,10 @@ export default async function LandingPage() {
             </p>
             <div className="mt-9 flex animate-slide-up flex-col justify-center gap-3 [animation-delay:160ms] sm:flex-row">
               <ButtonLink href={user ? "/dashboard" : "/login"} size="lg">
-                Get Started <ArrowRight />
+                Começar <ArrowRight />
               </ButtonLink>
               <ButtonLink href="#how-it-works" variant="outline" size="lg">
-                See how it works
+                Veja como funciona
               </ButtonLink>
             </div>
             <BridgeVisual className="mt-16 sm:mt-20" />

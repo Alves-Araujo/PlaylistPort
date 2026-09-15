@@ -3,39 +3,39 @@ import { Section, SectionHeading } from "./section";
 
 const FAQ = [
   {
-    q: "Do you ask for or store my password?",
-    a: "Never. You sign in on Spotify's or Google's own authorization page (OAuth). We only receive revocable access tokens, which are stored encrypted and never sent to your browser.",
+    q: "Vocês pedem ou guardam minha senha?",
+    a: "Nunca. Você entra pela página oficial de autorização do Spotify ou do Google (OAuth). Recebemos apenas tokens de acesso revogáveis, que ficam criptografados e nunca são enviados ao seu navegador.",
   },
   {
-    q: "Why can migrations to YouTube Music take more than a day?",
-    a: "YouTube limits how many searches and playlist changes each app can make per day. TuneBridge tracks that quota, pauses when it runs out and resumes automatically when it resets. Tracks that were matched before are reused without new searches.",
+    q: "Por que migrar para o YouTube Music pode levar mais de um dia?",
+    a: "O YouTube limita quantas buscas e alterações de playlist cada app pode fazer por dia. O PlaylistPort acompanha essa cota, pausa quando ela acaba e retoma automaticamente quando é renovada. Faixas encontradas antes são reaproveitadas sem novas buscas.",
   },
   {
-    q: "Can I migrate any Spotify playlist?",
-    a: "Spotify only lets apps read the tracks of playlists you own or collaborate on. Playlists you merely follow can be copied into a playlist of your own in Spotify first.",
+    q: "Posso migrar qualquer playlist do Spotify?",
+    a: "O Spotify só permite que apps leiam as faixas de playlists que você criou ou em que colabora. Para migrar uma playlist que você apenas segue, copie-a antes para uma playlist sua no próprio Spotify.",
   },
   {
-    q: "Is sync instant?",
-    a: "Neither platform notifies apps about playlist changes, so TuneBridge checks on a schedule you choose (for example every hour). Changes usually appear within that interval.",
+    q: "A sincronização é instantânea?",
+    a: "Nenhuma das plataformas avisa os apps quando uma playlist muda, então o PlaylistPort verifica na frequência que você escolher (por exemplo, a cada hora). As mudanças costumam aparecer dentro desse intervalo.",
   },
   {
-    q: "What happens if a song isn't available on the other platform?",
-    a: "The migration continues and the track is listed in the report. When there are several plausible options, you pick the right one — or paste a link.",
+    q: "E se uma música não existir na outra plataforma?",
+    a: "A migração continua e a faixa aparece no relatório. Quando há várias opções plausíveis, você escolhe a certa — ou cola um link.",
   },
   {
-    q: "Do you use AI?",
-    a: "Matching is deterministic. AI is an optional tie-breaker for near-identical candidates and is disabled for any platform whose developer terms don't allow sending its data to AI models — which currently includes Spotify.",
+    q: "Vocês usam IA?",
+    a: "A correspondência é determinística. A IA é um desempate opcional para candidatas quase idênticas e fica desativada para qualquer plataforma cujos termos não permitem enviar seus dados a modelos de IA — o que hoje inclui o Spotify.",
   },
   {
-    q: "What happens when I disconnect a platform?",
-    a: "We revoke access where the platform supports it and delete the data obtained through that connection, including related syncs and migration details.",
+    q: "O que acontece quando desconecto uma plataforma?",
+    a: "Revogamos o acesso quando a plataforma permite e apagamos os dados obtidos por essa conexão, incluindo as sincronizações e os detalhes de migração relacionados.",
   },
 ];
 
 export function FaqSection() {
   return (
     <Section id="faq" className="bg-surface-2/40">
-      <SectionHeading eyebrow="FAQ" title="Questions, answered." />
+      <SectionHeading eyebrow="Dúvidas frequentes" title="Perguntas e respostas." />
       <div className="mx-auto mt-12 max-w-3xl divide-y divide-border rounded-2xl border border-border bg-surface">
         {FAQ.map(({ q, a }) => (
           <details key={q} className="group px-5 py-1 sm:px-6 [&_summary::-webkit-details-marker]:hidden">

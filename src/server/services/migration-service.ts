@@ -25,7 +25,7 @@ export const createMigrationSchema = z
     target: z.discriminatedUnion("mode", [
       z.object({
         mode: z.literal("NEW"),
-        name: z.string().trim().min(1, "Give the playlist a name.").max(150),
+        name: z.string().trim().min(1, "Dê um nome à playlist.").max(150),
         description: z.string().trim().max(1000).nullish(),
         visibility,
       }),
@@ -33,7 +33,7 @@ export const createMigrationSchema = z
     ]),
   })
   .refine((v) => v.sourcePlatform !== v.targetPlatform, {
-    message: "Choose a different destination platform.",
+    message: "Escolha uma plataforma de destino diferente.",
     path: ["targetPlatform"],
   });
 
@@ -59,7 +59,7 @@ export async function createMigration(userId: string, input: CreateMigrationInpu
   if (!playlist.canReadItems) {
     throw new AppError({
       code: "FORBIDDEN",
-      userMessage: `${platformName(input.sourcePlatform)} doesn't let apps read this playlist. Only playlists you own or collaborate on can be migrated.`,
+      userMessage: `O ${platformName(input.sourcePlatform)} não permite que apps leiam esta playlist. Só é possível migrar playlists que você criou ou em que colabora.`,
     });
   }
 
@@ -69,7 +69,7 @@ export async function createMigration(userId: string, input: CreateMigrationInpu
     const targetAdapter = await createAdapterForConnection(target.id, { priority: "interactive" });
     const destination = await targetAdapter.getPlaylist(input.target.playlistId);
     if (!destination.canEdit) {
-      throw new AppError({ code: "FORBIDDEN", userMessage: "You can't add tracks to that destination playlist." });
+      throw new AppError({ code: "FORBIDDEN", userMessage: "Você não pode adicionar faixas a essa playlist de destino." });
     }
     targetPlaylistId = destination.externalId;
     targetPlaylistName = destination.name;
@@ -83,7 +83,7 @@ export async function createMigration(userId: string, input: CreateMigrationInpu
   if (duplicate) {
     throw new AppError({
       code: "CONFLICT",
-      userMessage: "This playlist is already being migrated to that platform.",
+      userMessage: "Esta playlist já está sendo migrada para essa plataforma.",
       details: { migrationId: duplicate.id },
     });
   }
@@ -111,7 +111,7 @@ export async function createMigration(userId: string, input: CreateMigrationInpu
 
 async function loadOwnedJob(userId: string, jobId: string) {
   const job = await getPrisma().migrationJob.findFirst({ where: { id: jobId, userId }, include: { targetConnection: true } });
-  if (!job) throw new AppError({ code: "NOT_FOUND", userMessage: "Migration not found." });
+  if (!job) throw new AppError({ code: "NOT_FOUND", userMessage: "Migração não encontrada." });
   return job;
 }
 
@@ -134,7 +134,7 @@ export async function listMigrations(userId: string, limit = 50): Promise<Migrat
 export async function cancelMigration(userId: string, jobId: string): Promise<MigrationJobDto> {
   const job = await loadOwnedJob(userId, jobId);
   if (!(ACTIVE_STATUSES as readonly string[]).includes(job.status)) {
-    throw new AppError({ code: "CONFLICT", userMessage: "Only migrations in progress can be cancelled." });
+    throw new AppError({ code: "CONFLICT", userMessage: "Só é possível cancelar migrações em andamento." });
   }
   const updated = await getPrisma().migrationJob.update({
     where: { id: jobId },
@@ -146,7 +146,7 @@ export async function cancelMigration(userId: string, jobId: string): Promise<Mi
 export async function retryMigration(userId: string, jobId: string): Promise<MigrationJobDto> {
   const job = await loadOwnedJob(userId, jobId);
   if (job.status !== "FAILED" && job.status !== "CANCELLED") {
-    throw new AppError({ code: "CONFLICT", userMessage: "Only failed or cancelled migrations can be retried." });
+    throw new AppError({ code: "CONFLICT", userMessage: "Só é possível tentar de novo migrações que falharam ou foram canceladas." });
   }
   const prisma = getPrisma();
   await prisma.migrationItem.updateMany({ where: { jobId, status: "FAILED" }, data: { status: "PENDING", errorCode: null, errorMessage: null } });
@@ -168,9 +168,9 @@ export async function resolveMigrationItem(
   const prisma = getPrisma();
   const job = await loadOwnedJob(userId, jobId);
   const item = await prisma.migrationItem.findFirst({ where: { id: itemId, jobId } });
-  if (!item) throw new AppError({ code: "NOT_FOUND", userMessage: "Track not found in this migration." });
+  if (!item) throw new AppError({ code: "NOT_FOUND", userMessage: "Faixa não encontrada nesta migração." });
   if (!["NEEDS_REVIEW", "NOT_FOUND", "FAILED", "SKIPPED"].includes(item.status)) {
-    throw new AppError({ code: "CONFLICT", userMessage: "This track was already handled." });
+    throw new AppError({ code: "CONFLICT", userMessage: "Esta faixa já foi resolvida." });
   }
 
   const source = item.sourceTrack as unknown as NormalizedTrack;
@@ -184,18 +184,18 @@ export async function resolveMigrationItem(
     if (decision.action === "confirm") {
       const candidates = (item.candidates as unknown as StoredCandidate[] | null) ?? [];
       const chosen = candidates.find((c) => c.track.externalId === decision.candidateId);
-      if (!chosen) throw new AppError({ code: "VALIDATION", userMessage: "That option is no longer available." });
+      if (!chosen) throw new AppError({ code: "VALIDATION", userMessage: "Essa opção não está mais disponível." });
       target = chosen.track;
       score = chosen.score;
     } else {
-      if (!job.targetConnectionId) throw new AppError({ code: "NOT_FOUND", userMessage: "The destination platform was disconnected." });
+      if (!job.targetConnectionId) throw new AppError({ code: "NOT_FOUND", userMessage: "A plataforma de destino foi desconectada." });
       const adapter = await createAdapterForConnection(job.targetConnectionId, { priority: "interactive" });
       const externalId = adapter.parseTrackUrl(decision.url);
       if (!externalId) {
-        throw new AppError({ code: "VALIDATION", userMessage: `Paste a ${platformName(job.targetPlatform)} track link.` });
+        throw new AppError({ code: "VALIDATION", userMessage: `Cole o link de uma faixa do ${platformName(job.targetPlatform)}.` });
       }
       target = await adapter.getTrack(externalId);
-      if (!target) throw new AppError({ code: "NOT_FOUND", userMessage: "We couldn't find that track." });
+      if (!target) throw new AppError({ code: "NOT_FOUND", userMessage: "Não encontramos essa faixa." });
       score = scoreCandidate(source, target).score;
     }
 

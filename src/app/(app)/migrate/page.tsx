@@ -5,7 +5,7 @@ import { isPlatform } from "@/domain/platform";
 import { requireUser } from "@/server/auth/session";
 import { getPlatformsForUser } from "@/server/services/connection-service";
 
-export const metadata: Metadata = { title: "New migration" };
+export const metadata: Metadata = { title: "Nova migração" };
 
 export default async function MigratePage({ searchParams }: { searchParams: Promise<{ source?: string; playlist?: string }> }) {
   const [params, user] = await Promise.all([searchParams, requireUser()]);
@@ -14,7 +14,7 @@ export default async function MigratePage({ searchParams }: { searchParams: Prom
 
   return (
     <div className="mx-auto max-w-3xl space-y-8">
-      <PageHeader title="New migration" description="Copy a playlist from one platform to another." />
+      <PageHeader title="Nova migração" description="Copie uma playlist de uma plataforma para outra." />
       <MigrationWizard platforms={platforms} initialSource={source} initialPlaylistId={source ? (params.playlist ?? null) : null} isSandbox={user.isSandbox} />
     </div>
   );

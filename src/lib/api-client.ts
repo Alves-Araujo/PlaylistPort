@@ -18,7 +18,7 @@ interface ApiRequestInit extends Omit<RequestInit, "body"> {
   json?: unknown;
 }
 
-/** Fetches `{ data }` envelopes from the TuneBridge API and throws user-friendly errors. */
+/** Fetches `{ data }` envelopes from the PlaylistPort API and throws user-friendly errors. */
 export async function apiFetch<T>(url: string, init: ApiRequestInit = {}): Promise<T> {
   const { json, headers, ...rest } = init;
   let response: Response;

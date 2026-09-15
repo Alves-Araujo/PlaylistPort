@@ -20,7 +20,7 @@ export function ThemeToggle() {
     <button
       type="button"
       onClick={() => setTheme(isDark ? "light" : "dark")}
-      aria-label={isDark ? "Switch to light theme" : "Switch to dark theme"}
+      aria-label={isDark ? "Mudar para o tema claro" : "Mudar para o tema escuro"}
       className={buttonStyles("ghost", "icon")}
     >
       {isDark ? <Sun /> : <Moon />}
@@ -29,16 +29,16 @@ export function ThemeToggle() {
 }
 
 const OPTIONS = [
-  { value: "system", label: "System", icon: Monitor },
-  { value: "light", label: "Light", icon: Sun },
-  { value: "dark", label: "Dark", icon: Moon },
+  { value: "system", label: "Sistema", icon: Monitor },
+  { value: "light", label: "Claro", icon: Sun },
+  { value: "dark", label: "Escuro", icon: Moon },
 ] as const;
 
 export function ThemeSelector() {
   const { theme, setTheme } = useTheme();
   const mounted = useMounted();
   return (
-    <div role="radiogroup" aria-label="Theme" className="inline-flex rounded-lg border border-border bg-surface-2 p-0.5">
+    <div role="radiogroup" aria-label="Tema" className="inline-flex rounded-lg border border-border bg-surface-2 p-0.5">
       {OPTIONS.map(({ value, label, icon: Icon }) => {
         const active = mounted && theme === value;
         return (

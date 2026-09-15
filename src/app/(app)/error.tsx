@@ -9,12 +9,12 @@ export default function AppError({ error, reset }: { error: Error & { digest?: s
       <div className="grid size-12 place-items-center rounded-xl bg-danger-soft text-danger">
         <CircleAlert aria-hidden className="size-6" />
       </div>
-      <h1 className="mt-5 text-lg font-semibold">Something went wrong</h1>
+      <h1 className="mt-5 text-lg font-semibold">Algo deu errado</h1>
       <p className="mt-2 text-sm text-muted">
-        We couldn&apos;t load this page. The problem has been logged{error.digest ? ` (ref ${error.digest})` : ""}.
+        Não conseguimos carregar esta página. O problema foi registrado{error.digest ? ` (ref. ${error.digest})` : ""}.
       </p>
       <Button className="mt-6" onClick={reset}>
-        Try again
+        Tentar novamente
       </Button>
     </div>
   );

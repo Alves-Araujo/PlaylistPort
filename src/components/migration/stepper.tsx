@@ -3,9 +3,9 @@ import { cn } from "@/lib/cn";
 
 export function Stepper({ steps, current }: { steps: string[]; current: number }) {
   return (
-    <nav aria-label="Progress">
+    <nav aria-label="Progresso">
       <p className="text-sm text-muted sm:hidden">
-        Step {current + 1} of {steps.length} · <span className="font-medium text-foreground">{steps[current]}</span>
+        Passo {current + 1} de {steps.length} · <span className="font-medium text-foreground">{steps[current]}</span>
       </p>
       <ol className="hidden items-center gap-2 sm:flex">
         {steps.map((step, index) => {

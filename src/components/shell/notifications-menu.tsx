@@ -21,7 +21,7 @@ export function NotificationsMenu() {
 
   return (
     <Popover
-      label={unread > 0 ? `Notifications, ${unread} unread` : "Notifications"}
+      label={unread > 0 ? `Notificações, ${unread} não lidas` : "Notificações"}
       triggerClassName={cn(buttonStyles("ghost", "icon"), "relative")}
       panelClassName="w-80"
       trigger={
@@ -34,22 +34,18 @@ export function NotificationsMenu() {
       {(close) => (
         <div>
           <div className="flex items-center justify-between px-2.5 py-2">
-            <p className="text-sm font-semibold">Notifications</p>
+            <p className="text-sm font-semibold">Notificações</p>
             {unread > 0 && (
               <button type="button" onClick={markAllRead} className="text-xs font-medium text-muted hover:text-foreground">
-                Mark all read
+                Marcar todas como lidas
               </button>
             )}
           </div>
           <ul className="max-h-96 overflow-y-auto">
-            {(data?.items ?? []).length === 0 && <li className="px-2.5 py-6 text-center text-sm text-muted">You&apos;re all caught up.</li>}
+            {(data?.items ?? []).length === 0 && <li className="px-2.5 py-6 text-center text-sm text-muted">Tudo em dia por aqui.</li>}
             {(data?.items ?? []).map((n) => (
               <li key={n.id}>
-                <Link
-                  href={n.href ?? "/dashboard"}
-                  onClick={close}
-                  className="flex gap-2.5 rounded-lg px-2.5 py-2.5 hover:bg-surface-2"
-                >
+                <Link href={n.href ?? "/dashboard"} onClick={close} className="flex gap-2.5 rounded-lg px-2.5 py-2.5 hover:bg-surface-2">
                   <span aria-hidden className={cn("mt-1.5 size-1.5 shrink-0 rounded-full", n.readAt ? "bg-transparent" : "bg-accent")} />
                   <span className="min-w-0">
                     <span className="block text-sm font-medium">{n.title}</span>

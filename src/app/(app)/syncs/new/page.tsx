@@ -6,7 +6,7 @@ import { getEnv } from "@/lib/env";
 import { requireUser } from "@/server/auth/session";
 import { getPlatformsForUser } from "@/server/services/connection-service";
 
-export const metadata: Metadata = { title: "New sync" };
+export const metadata: Metadata = { title: "Nova sincronização" };
 
 export default async function NewSyncPage({ searchParams }: { searchParams: Promise<{ platformA?: string; playlistA?: string }> }) {
   const [params, user] = await Promise.all([searchParams, requireUser()]);
@@ -16,7 +16,7 @@ export default async function NewSyncPage({ searchParams }: { searchParams: Prom
 
   return (
     <div className="mx-auto max-w-3xl space-y-8">
-      <PageHeader title="New sync" description="Keep two playlists identical across platforms." />
+      <PageHeader title="Nova sincronização" description="Mantenha duas playlists idênticas entre plataformas." />
       <SyncWizard
         platforms={platforms}
         initialPlatformA={platformA}

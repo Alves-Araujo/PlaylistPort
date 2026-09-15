@@ -80,8 +80,8 @@ export class ConnectionTokenProvider implements AccessTokenProvider {
       data: {
         userId: connection.userId,
         type: "CONNECTION_REAUTH",
-        title: `Reconnect ${platformName(connection.platform)}`,
-        body: `${platformName(connection.platform)} authorization expired or was revoked. Reconnect to keep migrations and syncs running.`,
+        title: `Reconecte o ${platformName(connection.platform)}`,
+        body: `A autorização do ${platformName(connection.platform)} expirou ou foi revogada. Reconecte para manter migrações e sincronizações funcionando.`,
         href: "/connections",
       },
     });

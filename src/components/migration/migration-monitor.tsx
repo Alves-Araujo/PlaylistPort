@@ -7,7 +7,7 @@ import { useApi } from "@/hooks/use-api";
 import { useNow } from "@/hooks/use-now";
 import { apiFetch, ApiClientError } from "@/lib/api-client";
 import type { MigrationDetailDto, MigrationJobDto } from "@/lib/api-types";
-import { formatDateTime, pluralize } from "@/lib/format";
+import { formatDateTime, formatNumber, pluralize } from "@/lib/format";
 import { MigrationStatusBadge, isMigrationActive } from "../app/status-badges";
 import { PlatformMark } from "../platform/platform-mark";
 import { Button } from "../ui/button";
@@ -19,17 +19,17 @@ import { MigrationReport } from "./migration-report";
 function headline(job: MigrationJobDto): string {
   switch (job.status) {
     case "QUEUED":
-      return "Preparing migration…";
+      return "Preparando migração…";
     case "RUNNING":
-      return "Migrating playlist…";
+      return "Migrando playlist…";
     case "WAITING_QUOTA":
-      return "Migration paused";
+      return "Migração pausada";
     case "COMPLETED":
-      return job.needsReview > 0 ? "Almost done" : "Migration completed";
+      return job.needsReview > 0 ? "Quase lá" : "Migração concluída";
     case "FAILED":
-      return "Migration failed";
+      return "A migração falhou";
     case "CANCELLED":
-      return "Migration cancelled";
+      return "Migração cancelada";
   }
 }
 
@@ -67,7 +67,7 @@ export function MigrationMonitor({ initial }: { initial: MigrationDetailDto }) {
       setData(await apiFetch<MigrationDetailDto>(`/api/migrations/${job.id}`));
       setPollKey((k) => k + 1);
     } catch (caught) {
-      setActionError(caught instanceof ApiClientError ? caught.message : "Something went wrong.");
+      setActionError(caught instanceof ApiClientError ? caught.message : "Algo deu errado.");
     } finally {
       setBusy(false);
     }
@@ -79,14 +79,14 @@ export function MigrationMonitor({ initial }: { initial: MigrationDetailDto }) {
   };
 
   const stats = [
-    { label: "Processed", value: job.processedTracks },
-    { label: "Successfully added", value: job.addedTracks, tone: "text-success" },
-    { label: "Alternative matches", value: job.alternativeMatches, tone: "text-accent" },
-    { label: "Needs review", value: job.needsReview, tone: job.needsReview ? "text-warning" : undefined },
-    { label: "Not found", value: job.notFound, tone: job.notFound ? "text-danger" : undefined },
-    ...(job.alreadyPresent ? [{ label: "Already in playlist", value: job.alreadyPresent }] : []),
-    ...(job.failed ? [{ label: "Failed", value: job.failed, tone: "text-danger" }] : []),
-    ...(job.skipped ? [{ label: "Skipped", value: job.skipped }] : []),
+    { label: "Processadas", value: job.processedTracks },
+    { label: "Adicionadas com sucesso", value: job.addedTracks, tone: "text-success" },
+    { label: "Correspondências alternativas", value: job.alternativeMatches, tone: "text-accent" },
+    { label: "Precisam de revisão", value: job.needsReview, tone: job.needsReview ? "text-warning" : undefined },
+    { label: "Não encontradas", value: job.notFound, tone: job.notFound ? "text-danger" : undefined },
+    ...(job.alreadyPresent ? [{ label: "Já estavam na playlist", value: job.alreadyPresent }] : []),
+    ...(job.failed ? [{ label: "Falharam", value: job.failed, tone: "text-danger" }] : []),
+    ...(job.skipped ? [{ label: "Ignoradas", value: job.skipped }] : []),
   ];
 
   return (
@@ -96,7 +96,7 @@ export function MigrationMonitor({ initial }: { initial: MigrationDetailDto }) {
           <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
             <div className="space-y-2">
               <div className="flex items-center gap-2">
-                {active && job.status !== "WAITING_QUOTA" && <Spinner className="text-accent" label="In progress" />}
+                {active && job.status !== "WAITING_QUOTA" && <Spinner className="text-accent" label="Em andamento" />}
                 <h1 className="text-xl font-semibold tracking-tight sm:text-2xl" aria-live="polite">
                   {headline(job)}
                 </h1>
@@ -105,7 +105,7 @@ export function MigrationMonitor({ initial }: { initial: MigrationDetailDto }) {
                 <PlatformMark platform={job.sourcePlatform} size="xs" /> {platformName(job.sourcePlatform)}
                 <span aria-hidden>→</span>
                 <PlatformMark platform={job.targetPlatform} size="xs" /> {platformName(job.targetPlatform)}
-                <span aria-hidden>·</span> “{job.sourcePlaylistName}” <span aria-hidden>·</span> {pluralize(job.totalTracks, "track")}
+                <span aria-hidden>·</span> “{job.sourcePlaylistName}” <span aria-hidden>·</span> {pluralize(job.totalTracks, "faixa")}
               </p>
             </div>
             <MigrationStatusBadge status={job.status} needsReview={job.needsReview} />
@@ -113,13 +113,13 @@ export function MigrationMonitor({ initial }: { initial: MigrationDetailDto }) {
 
           <div className="space-y-2">
             <div className="flex items-center justify-between text-sm">
-              <span className="text-muted">Progress</span>
+              <span className="text-muted">Progresso</span>
               <span className="font-medium tabular-nums">{percent}%</span>
             </div>
             <Progress
               value={job.processedTracks}
               max={Math.max(job.totalTracks, 1)}
-              label="Migration progress"
+              label="Progresso da migração"
               tone={job.status === "COMPLETED" ? "success" : job.status === "WAITING_QUOTA" ? "warning" : "accent"}
               indeterminate={job.status === "QUEUED" && job.processedTracks === 0}
             />
@@ -129,30 +129,34 @@ export function MigrationMonitor({ initial }: { initial: MigrationDetailDto }) {
             {stats.map((stat) => (
               <div key={stat.label} className="rounded-xl bg-surface-2/60 px-3 py-2.5">
                 <dt className="text-xs text-muted">{stat.label}</dt>
-                <dd className={`mt-0.5 text-lg font-semibold tabular-nums ${stat.tone ?? ""}`}>{stat.value.toLocaleString("en-US")}</dd>
+                <dd className={`mt-0.5 text-lg font-semibold tabular-nums ${stat.tone ?? ""}`}>{formatNumber(stat.value)}</dd>
               </div>
             ))}
           </dl>
 
           {job.status === "WAITING_QUOTA" && (
-            <Alert tone="warning" title="Waiting for the daily API quota to reset">
-              {job.errorMessage} {job.resumeAt && <>Resumes automatically around {formatDateTime(job.resumeAt)}. You can close this page.</>}
+            <Alert tone="warning" title="Aguardando a renovação da cota diária da API">
+              {job.errorMessage} {job.resumeAt && <>Retoma automaticamente por volta de {formatDateTime(job.resumeAt)}. Você pode fechar esta página.</>}
             </Alert>
           )}
-          {job.status === "FAILED" && <Alert tone="danger" title="The migration stopped">{job.errorMessage}</Alert>}
+          {job.status === "FAILED" && (
+            <Alert tone="danger" title="A migração parou">
+              {job.errorMessage}
+            </Alert>
+          )}
           {job.status === "QUEUED" && job.errorMessage && (
-            <Alert tone="info" title="Retrying shortly">
+            <Alert tone="info" title="Tentando de novo em instantes">
               {job.errorMessage}
             </Alert>
           )}
           {staleQueue && !job.errorMessage && (
-            <Alert tone="info" title="Waiting for the background worker">
-              If this takes more than a minute, make sure the worker is running (<code className="font-mono">npm run worker</code>).
+            <Alert tone="info" title="Aguardando o processo em segundo plano">
+              Se demorar mais de um minuto, verifique se o worker está rodando (<code className="font-mono">npm run worker</code>).
             </Alert>
           )}
           {job.status === "COMPLETED" && job.needsReview > 0 && (
-            <Alert tone="warning" title={`${pluralize(job.needsReview, "track")} need your decision`}>
-              We found close matches but weren&apos;t sure enough to add them automatically.
+            <Alert tone="warning" title={`${pluralize(job.needsReview, "faixa precisa", "faixas precisam")} da sua decisão`}>
+              Encontramos correspondências próximas, mas não tivemos certeza suficiente para adicioná-las automaticamente.
             </Alert>
           )}
           {actionError && <Alert tone="danger">{actionError}</Alert>}
@@ -160,24 +164,24 @@ export function MigrationMonitor({ initial }: { initial: MigrationDetailDto }) {
           <div className="flex flex-wrap gap-2">
             {!reportOpen && (
               <Button onClick={() => setReportOpen(true)}>
-                <ListChecks /> View Report
+                <ListChecks /> Ver relatório
               </Button>
             )}
             {job.targetPlaylistUrl && (
               <a href={job.targetPlaylistUrl} target="_blank" rel="noreferrer" className="inline-flex">
                 <Button variant="outline" tabIndex={-1}>
-                  <ExternalLink /> Open in {PLATFORM_INFO[job.targetPlatform].name}
+                  <ExternalLink /> Abrir no {PLATFORM_INFO[job.targetPlatform].name}
                 </Button>
               </a>
             )}
             {active && (
               <Button variant="ghost" onClick={() => act("cancel")} disabled={busy}>
-                <X /> Cancel
+                <X /> Cancelar
               </Button>
             )}
             {(job.status === "FAILED" || job.status === "CANCELLED") && (
               <Button variant="outline" onClick={() => act("retry")} disabled={busy}>
-                <RotateCcw /> Retry
+                <RotateCcw /> Tentar novamente
               </Button>
             )}
           </div>

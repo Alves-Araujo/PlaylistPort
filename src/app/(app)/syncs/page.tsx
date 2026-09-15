@@ -3,12 +3,12 @@ import type { Metadata } from "next";
 import { SyncCard } from "@/components/app/sync-card";
 import { ButtonLink } from "@/components/ui/button";
 import { Alert, EmptyState, PageHeader } from "@/components/ui/feedback";
-import { formatInterval } from "@/lib/format";
 import { getEnv } from "@/lib/env";
+import { formatInterval } from "@/lib/format";
 import { requireUser } from "@/server/auth/session";
 import { listSyncs } from "@/server/services/sync-service";
 
-export const metadata: Metadata = { title: "My Syncs" };
+export const metadata: Metadata = { title: "Minhas sincronizações" };
 
 export default async function SyncsPage() {
   const user = await requireUser();
@@ -17,24 +17,24 @@ export default async function SyncsPage() {
   return (
     <div className="space-y-8">
       <PageHeader
-        title="My Syncs"
-        description="Playlists kept identical across platforms."
+        title="Minhas sincronizações"
+        description="Playlists mantidas idênticas entre plataformas."
         actions={
           <ButtonLink href="/syncs/new">
-            <Plus /> New sync
+            <Plus /> Nova sincronização
           </ButtonLink>
         }
       />
       <Alert tone="info">
-        Platforms don&apos;t notify apps about playlist changes, so TuneBridge checks each sync on a schedule (minimum{" "}
+        As plataformas não avisam os apps quando uma playlist muda, então o PlaylistPort verifica cada sincronização periodicamente (no mínimo{" "}
         {formatInterval(getEnv().SYNC_MIN_INTERVAL_MINUTES).toLowerCase()}).
       </Alert>
       {syncs.length === 0 ? (
         <EmptyState
           icon={RefreshCw}
-          title="No syncs yet"
-          description="Link a playlist on one platform with a playlist on another."
-          action={<ButtonLink href="/syncs/new">Create your first sync</ButtonLink>}
+          title="Nenhuma sincronização ainda"
+          description="Vincule uma playlist de uma plataforma a uma playlist de outra."
+          action={<ButtonLink href="/syncs/new">Criar sua primeira sincronização</ButtonLink>}
         />
       ) : (
         <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">

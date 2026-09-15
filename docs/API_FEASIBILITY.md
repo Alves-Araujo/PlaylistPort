@@ -5,7 +5,7 @@
 
 ## Resumo executivo
 
-| Funcionalidade | Spotify | YouTube / YouTube Music | Status no TuneBridge |
+| Funcionalidade | Spotify | YouTube / YouTube Music | Status no PlaylistPort |
 |---|---|---|---|
 | Ler playlists do usuário | ✅ `GET /me/playlists` | ✅ `playlists.list?mine=true` | Implementado |
 | Ler faixas de uma playlist | ⚠️ só playlists próprias ou colaborativas | ✅ `playlistItems.list` | Implementado |
@@ -25,7 +25,7 @@
 ### Modos de acesso
 - **Development Mode** (padrão para apps novos): no máximo **5 usuários autorizados**, cadastrados manualmente no Developer Dashboard. **O dono do app precisa ter Spotify Premium.** Desde fevereiro de 2026 há um conjunto reduzido de endpoints disponíveis. Desde julho de 2026 a cota é compartilhada por conta de desenvolvedor.
 - **Extended Quota Mode**: desde 15/05/2025 só aceita **organizações** com empresa registrada, serviço lançado e **pelo menos 250 mil MAU**, entre outros critérios.
-- **Consequência:** sem aprovação comercial do Spotify, o TuneBridge serve apenas para uso pessoal ou self-hosted, com até 5 contas.
+- **Consequência:** sem aprovação comercial do Spotify, o PlaylistPort serve apenas para uso pessoal ou self-hosted, com até 5 contas.
 
 ### Mudanças de 2026 que afetam o projeto
 | Data | Mudança | Tratamento |
@@ -55,7 +55,7 @@
 ## YouTube Data API v3 (YouTube / YouTube Music)
 
 ### Não existe API do YouTube Music
-Bibliotecas como `ytmusicapi` fazem engenharia reversa da API interna e violam os termos. O TuneBridge usa apenas a **YouTube Data API v3**. Playlists do YouTube aparecem na biblioteca do YouTube Music, e as faixas são **vídeos**, de preferência os vídeos automáticos "Artist - Topic".
+Bibliotecas como `ytmusicapi` fazem engenharia reversa da API interna e violam os termos. O PlaylistPort usa apenas a **YouTube Data API v3**. Playlists do YouTube aparecem na biblioteca do YouTube Music, e as faixas são **vídeos**, de preferência os vídeos automáticos "Artist - Topic".
 
 ### Cota (principal limitação)
 Desde **01/06/2026** a cota é dividida em buckets:

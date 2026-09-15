@@ -50,7 +50,7 @@ export async function createAdapterForConnection(
   const prisma = options.prisma ?? getPrisma();
   const connection = await prisma.platformConnection.findUnique({ where: { id: connectionId } });
   if (!connection) {
-    throw new AppError({ code: "NOT_FOUND", userMessage: "This platform connection no longer exists." });
+    throw new AppError({ code: "NOT_FOUND", userMessage: "Esta conexão de plataforma não existe mais." });
   }
   if (connection.status !== "ACTIVE") {
     throw new PlatformError({
@@ -62,7 +62,7 @@ export async function createAdapterForConnection(
 
   if (connection.isSandbox) {
     if (!getEnv().SANDBOX_MODE || (connection.platform !== "SPOTIFY" && connection.platform !== "YOUTUBE")) {
-      throw new AppError({ code: "FORBIDDEN", userMessage: "Sandbox connections are disabled." });
+      throw new AppError({ code: "FORBIDDEN", userMessage: "As conexões simuladas (sandbox) estão desativadas." });
     }
     return new SandboxAdapter(
       connection.platform,
@@ -79,7 +79,7 @@ export async function createAdapterForConnection(
 
   const authProvider = getAuthProvider(connection.platform);
   if (!authProvider?.isConfigured()) {
-    throw new AppError({ code: "UNSUPPORTED", userMessage: `${PLATFORM_INFO[connection.platform].name} is not configured on this server.` });
+    throw new AppError({ code: "UNSUPPORTED", userMessage: `O ${PLATFORM_INFO[connection.platform].name} não está configurado neste servidor.` });
   }
   const tokens = new ConnectionTokenProvider(prisma, connection.id, authProvider, getTokenCipher());
 
@@ -89,6 +89,6 @@ export async function createAdapterForConnection(
     case "YOUTUBE":
       return new YouTubeAdapter(tokens, { quota: createYouTubeQuotaLedger(prisma), priority: options.priority });
     default:
-      throw new AppError({ code: "UNSUPPORTED", userMessage: "This platform is not supported yet." });
+      throw new AppError({ code: "UNSUPPORTED", userMessage: "Esta plataforma ainda não é suportada." });
   }
 }

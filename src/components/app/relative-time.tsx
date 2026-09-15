@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { formatDateTime, formatRelative } from "@/lib/format";
 
 /** Relative timestamp that refreshes every 30 seconds. */
-export function RelativeTime({ date, fallback = "Never" }: { date: string | null; fallback?: string }) {
+export function RelativeTime({ date, fallback = "Nunca" }: { date: string | null; fallback?: string }) {
   const [now, setNow] = useState(() => new Date());
   useEffect(() => {
     const timer = setInterval(() => setNow(new Date()), 30_000);

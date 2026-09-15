@@ -57,7 +57,7 @@ export function ConfirmDialog({
       </div>
       <div className="flex justify-end gap-2 border-t border-border bg-surface-2/40 px-6 py-4">
         <Button variant="outline" onClick={() => onOpenChange(false)} disabled={busy}>
-          Cancel
+          Cancelar
         </Button>
         <Button variant={tone === "danger" ? "danger" : "primary"} onClick={onConfirm} disabled={busy || confirmDisabled}>
           {confirmLabel}

@@ -32,7 +32,7 @@ export function createSyncSchema() {
       propagateRemovals: z.boolean().default(true),
       intervalMinutes: z.number().int().min(env.SYNC_MIN_INTERVAL_MINUTES).max(24 * 60).default(env.SYNC_DEFAULT_INTERVAL_MINUTES),
     })
-    .refine((v) => v.platformA !== v.platformB, { message: "Choose two different platforms.", path: ["platformB"] });
+    .refine((v) => v.platformA !== v.platformB, { message: "Escolha duas plataformas diferentes.", path: ["platformB"] });
 }
 
 export function updateSyncSchema() {
@@ -73,13 +73,13 @@ export async function createSync(userId: string, input: z.infer<ReturnType<typeo
   if (!playlistA.canReadItems || (input.direction !== "A_TO_B" && !playlistA.canEdit)) {
     throw new AppError({
       code: "FORBIDDEN",
-      userMessage: `Syncing requires a ${platformName(input.platformA)} playlist you own or collaborate on.`,
+      userMessage: `A sincronização exige uma playlist do ${platformName(input.platformA)} que você criou ou em que colabora.`,
     });
   }
 
   const duplicate = await prisma.playlistSync.findFirst({ where: { userId, playlistAId: playlistA.externalId, platformB: input.platformB } });
   if (duplicate) {
-    throw new AppError({ code: "CONFLICT", userMessage: "This playlist already has a sync with that platform.", details: { syncId: duplicate.id } });
+    throw new AppError({ code: "CONFLICT", userMessage: "Esta playlist já tem uma sincronização com essa plataforma.", details: { syncId: duplicate.id } });
   }
 
   const playlistB =
@@ -87,7 +87,7 @@ export async function createSync(userId: string, input: z.infer<ReturnType<typeo
       ? await adapterB.getPlaylist(input.target.playlistId)
       : await adapterB.createPlaylist({ name: input.target.name, description: input.target.description, visibility: input.target.visibility });
   if (!playlistB.canEdit && input.direction !== "B_TO_A") {
-    throw new AppError({ code: "FORBIDDEN", userMessage: "You can't edit that destination playlist." });
+    throw new AppError({ code: "FORBIDDEN", userMessage: "Você não pode editar essa playlist de destino." });
   }
 
   const sync = await prisma.playlistSync.create({
@@ -120,7 +120,7 @@ export async function listSyncs(userId: string): Promise<SyncSummaryDto[]> {
 
 async function loadOwnedSync(userId: string, syncId: string) {
   const sync = await getPrisma().playlistSync.findFirst({ where: { id: syncId, userId }, include: { connectionA: { select: { isSandbox: true } } } });
-  if (!sync) throw new AppError({ code: "NOT_FOUND", userMessage: "Sync not found." });
+  if (!sync) throw new AppError({ code: "NOT_FOUND", userMessage: "Sincronização não encontrada." });
   return sync;
 }
 
@@ -143,7 +143,7 @@ export async function getSyncDetail(userId: string, syncId: string): Promise<Syn
       return {
         id: item.id,
         side,
-        label: track ? formatTrackLabel(track) : "Unknown track",
+        label: track ? formatTrackLabel(track) : "Faixa desconhecida",
         attempts: item.matchAttempts,
         nextAttemptAt: item.nextMatchAttemptAt?.toISOString() ?? null,
       };
@@ -175,7 +175,7 @@ export async function deleteSync(userId: string, syncId: string): Promise<void> 
 
 export async function runSyncNow(userId: string, syncId: string): Promise<void> {
   const sync = await loadOwnedSync(userId, syncId);
-  if (sync.status === "PAUSED") throw new AppError({ code: "CONFLICT", userMessage: "Resume the sync before running it." });
+  if (sync.status === "PAUSED") throw new AppError({ code: "CONFLICT", userMessage: "Retome a sincronização antes de executá-la." });
   await getPrisma().playlistSync.update({
     where: { id: syncId },
     data: { nextRunAt: new Date(), ...(sync.status === "ERROR" ? { status: "ACTIVE", consecutiveFailures: 0 } : {}) },

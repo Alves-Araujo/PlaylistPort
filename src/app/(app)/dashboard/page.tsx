@@ -4,6 +4,7 @@ import Link from "next/link";
 import { MigrationRow } from "@/components/app/migration-row";
 import { PlatformConnectionCard } from "@/components/app/platform-connection-card";
 import { QuotaCard } from "@/components/app/quota-card";
+import { SandboxNotice } from "@/components/app/sandbox-notice";
 import { SyncCard } from "@/components/app/sync-card";
 import { PlatformMark } from "@/components/platform/platform-mark";
 import { ButtonLink } from "@/components/ui/button";
@@ -15,7 +16,7 @@ import { getPlatformsForUser } from "@/server/services/connection-service";
 import { listMigrations } from "@/server/services/migration-service";
 import { listSyncs } from "@/server/services/sync-service";
 
-export const metadata: Metadata = { title: "Dashboard" };
+export const metadata: Metadata = { title: "Painel" };
 
 export default async function DashboardPage() {
   const user = await requireUser();
@@ -29,36 +30,38 @@ export default async function DashboardPage() {
   return (
     <div className="space-y-10">
       <PageHeader
-        title={`Welcome back, ${user.name.split(" ")[0]}`}
-        description="Move playlists between platforms and keep them in sync."
+        title={`Olá, ${user.name.split(" ")[0]}`}
+        description="Migre playlists entre plataformas e mantenha tudo sincronizado."
         actions={
           <>
             <ButtonLink href="/syncs/new" variant="outline">
-              <RefreshCw /> New sync
+              <RefreshCw /> Nova sincronização
             </ButtonLink>
             <ButtonLink href="/migrate">
-              <Plus /> New migration
+              <Plus /> Nova migração
             </ButtonLink>
           </>
         }
       />
 
+      {user.isSandbox && <SandboxNotice />}
+
       <section aria-labelledby="platforms-heading" className="space-y-4">
         <div className="flex items-center justify-between">
           <h2 id="platforms-heading" className="text-sm font-semibold">
-            Connected Platforms
+            Plataformas conectadas
           </h2>
           <Link href="/connections" className="text-sm text-muted hover:text-foreground">
-            Manage
+            Gerenciar
           </Link>
         </div>
         <div className="grid gap-4 sm:grid-cols-2">
           {available.map((platform) => (
-            <PlatformConnectionCard key={platform.id} platform={platform} />
+            <PlatformConnectionCard key={platform.id} platform={platform} sandbox={user.isSandbox} />
           ))}
         </div>
         <div className="flex flex-wrap items-center gap-2 text-xs text-muted">
-          <span>Coming soon:</span>
+          <span>Em breve:</span>
           {upcoming.map((p) => (
             <span key={p.id} className="inline-flex items-center gap-1.5 rounded-full border border-border px-2 py-1">
               <PlatformMark platform={p.id} size="xs" /> {p.name}
@@ -74,11 +77,11 @@ export default async function DashboardPage() {
               <Workflow aria-hidden className="size-5" />
             </div>
             <div className="flex-1">
-              <p className="font-medium">Connect both platforms to start</p>
-              <p className="text-sm text-muted">A migration needs a source and a destination account.</p>
+              <p className="font-medium">Conecte as duas plataformas para começar</p>
+              <p className="text-sm text-muted">Uma migração precisa de uma conta de origem e uma de destino.</p>
             </div>
             <ButtonLink href="/connections" variant="outline">
-              Go to connections <ArrowRight />
+              Ir para conexões <ArrowRight />
             </ButtonLink>
           </CardContent>
         </Card>
@@ -87,20 +90,20 @@ export default async function DashboardPage() {
       <div className="grid gap-6 lg:grid-cols-5">
         <Card className="lg:col-span-3">
           <CardHeader className="flex-row items-center justify-between">
-            <CardTitle>Recent migrations</CardTitle>
+            <CardTitle>Migrações recentes</CardTitle>
             <Link href="/history" className="text-sm text-muted hover:text-foreground">
-              View all
+              Ver todas
             </Link>
           </CardHeader>
           <CardContent className="px-2 pt-3 sm:px-3">
             {migrations.length === 0 ? (
               <EmptyState
                 icon={Workflow}
-                title="No migrations yet"
-                description="Your first playlist is a couple of clicks away."
+                title="Nenhuma migração ainda"
+                description="Sua primeira playlist está a poucos cliques."
                 action={
                   <ButtonLink href="/migrate" size="sm">
-                    Start a migration
+                    Iniciar uma migração
                   </ButtonLink>
                 }
                 className="border-0 py-10"
@@ -118,20 +121,20 @@ export default async function DashboardPage() {
         <section aria-labelledby="syncs-heading" className="space-y-4 lg:col-span-2">
           <div className="flex items-center justify-between">
             <h2 id="syncs-heading" className="text-sm font-semibold">
-              Active syncs
+              Sincronizações ativas
             </h2>
             <Link href="/syncs" className="text-sm text-muted hover:text-foreground">
-              View all
+              Ver todas
             </Link>
           </div>
           {syncs.length === 0 ? (
             <EmptyState
               icon={RefreshCw}
-              title="No syncs yet"
-              description="Keep a playlist identical on both platforms."
+              title="Nenhuma sincronização ainda"
+              description="Mantenha uma playlist idêntica nas duas plataformas."
               action={
                 <ButtonLink href="/syncs/new" size="sm" variant="outline">
-                  Create a sync
+                  Criar uma sincronização
                 </ButtonLink>
               }
             />

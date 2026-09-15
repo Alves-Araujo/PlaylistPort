@@ -1,4 +1,4 @@
-# Arquitetura do TuneBridge
+# Arquitetura do PlaylistPort
 
 Este documento explica como o sistema é organizado, por que cada decisão foi tomada e como estendê-lo.
 As limitações das APIs que motivaram várias dessas decisões estão em [`docs/API_FEASIBILITY.md`](docs/API_FEASIBILITY.md).

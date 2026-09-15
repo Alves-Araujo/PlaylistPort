@@ -24,19 +24,19 @@ export function MigrationSection() {
         <div>
           <SectionHeading
             align="left"
-            eyebrow="Playlist migration"
-            title="Hundreds of tracks. One click."
-            description="Pick a playlist, choose a destination and start. Close the tab if you like — the migration keeps running."
+            eyebrow="Migração de playlists"
+            title="Centenas de faixas. Um clique."
+            description="Escolha a playlist, o destino e comece. Pode fechar a aba — a migração continua rodando."
           />
           <ul className="mt-8 space-y-3">
-            <Bullet>Live progress for every track, with a clear report at the end.</Bullet>
-            <Bullet>One missing song never stops the rest of the playlist.</Bullet>
-            <Bullet>Respects each platform&apos;s API limits and resumes automatically when quotas reset.</Bullet>
+            <Bullet>Progresso ao vivo de cada faixa e um relatório claro no final.</Bullet>
+            <Bullet>Uma música que falta nunca interrompe o resto da playlist.</Bullet>
+            <Bullet>Respeita os limites de API de cada plataforma e retoma sozinha quando a cota é renovada.</Bullet>
           </ul>
         </div>
         <div className="rounded-2xl border border-border bg-surface p-5 shadow-xs sm:p-6">
           <div className="flex items-center justify-between text-sm">
-            <p className="font-medium">Migrating playlist…</p>
+            <p className="font-medium">Migrando playlist…</p>
             <p className="text-muted tabular-nums">78%</p>
           </div>
           <div className="mt-3 h-2 overflow-hidden rounded-full bg-surface-2">
@@ -67,34 +67,34 @@ export function SyncSection() {
             <div className="rounded-xl border border-border p-3">
               <PlatformMark platform="SPOTIFY" size="sm" />
               <p className="mt-2 font-medium">+ Signal Fire</p>
-              <p className="text-xs text-muted">Added by you</p>
+              <p className="text-xs text-muted">Adicionada por você</p>
             </div>
             <Clock aria-hidden className="size-4 text-muted" />
             <div className="rounded-xl border border-accent/40 bg-accent-soft/50 p-3">
               <PlatformMark platform="YOUTUBE" size="sm" />
               <p className="mt-2 font-medium">+ Signal Fire</p>
-              <p className="text-xs text-muted">Added by TuneBridge</p>
+              <p className="text-xs text-muted">Adicionada pelo PlaylistPort</p>
             </div>
           </div>
           <div className="my-4 flex justify-center text-muted">
             <ArrowDown aria-hidden className="size-4" />
           </div>
           <div className="rounded-xl bg-surface-2/60 px-4 py-3 text-sm">
-            <p className="font-medium">Next check</p>
-            <p className="text-muted">No loop: TuneBridge knows the YouTube copy came from itself, so it is never sent back.</p>
+            <p className="font-medium">Próxima verificação</p>
+            <p className="text-muted">Sem loop: o PlaylistPort sabe que a cópia no YouTube foi feita por ele, então ela nunca é enviada de volta.</p>
           </div>
         </div>
         <div className="order-1 lg:order-2">
           <SectionHeading
             align="left"
-            eyebrow="Automatic sync"
-            title="Change it once. See it everywhere."
-            description="Link two playlists and TuneBridge carries additions and removals across, in both directions."
+            eyebrow="Sincronização automática"
+            title="Mude uma vez. Veja em todo lugar."
+            description="Vincule duas playlists e o PlaylistPort leva adições e remoções de um lado para o outro, nas duas direções."
           />
           <ul className="mt-8 space-y-3">
-            <Bullet>Checks for changes on a schedule you control — no aggressive polling.</Bullet>
-            <Bullet>Idempotent by design: repeated checks never create duplicates.</Bullet>
-            <Bullet>Pause, resume or delete a sync at any time.</Bullet>
+            <Bullet>Verifica mudanças na frequência que você escolher — sem consultas agressivas.</Bullet>
+            <Bullet>Idempotente por design: verificações repetidas nunca criam duplicatas.</Bullet>
+            <Bullet>Pause, retome ou exclua uma sincronização quando quiser.</Bullet>
           </ul>
         </div>
       </div>
@@ -103,23 +103,23 @@ export function SyncSection() {
 }
 
 const BANDS = [
-  { range: "90–100", label: "Very reliable", tone: "bg-success", width: "w-full" },
-  { range: "75–89", label: "Probable", tone: "bg-accent", width: "w-[85%]" },
-  { range: "50–74", label: "Uncertain — you decide", tone: "bg-warning", width: "w-[62%]" },
-  { range: "< 50", label: "Never picked automatically", tone: "bg-border-strong", width: "w-[35%]" },
+  { range: "90–100", label: "Muito confiável", tone: "bg-success", width: "w-full" },
+  { range: "75–89", label: "Provável", tone: "bg-accent", width: "w-[85%]" },
+  { range: "50–74", label: "Incerta — você decide", tone: "bg-warning", width: "w-[62%]" },
+  { range: "< 50", label: "Nunca escolhida automaticamente", tone: "bg-border-strong", width: "w-[35%]" },
 ];
 
 export function MatchingSection() {
   return (
     <Section id="matching">
       <SectionHeading
-        eyebrow="Smart matching"
-        title="The right song. Not just the right title."
-        description="Every candidate is scored using recording codes (ISRC) when available, title, artist, album and duration — and live versions, remixes and covers are told apart."
+        eyebrow="Correspondência inteligente"
+        title="A música certa. Não só o título certo."
+        description="Cada candidata recebe uma pontuação usando o código da gravação (ISRC) quando disponível, título, artista, álbum e duração — e versões ao vivo, remixes e covers são diferenciados."
       />
       <div className="mx-auto mt-14 grid max-w-4xl gap-4 md:grid-cols-[1.4fr_1fr]">
         <div className="rounded-2xl border border-border bg-surface p-6 shadow-xs">
-          <p className="text-sm font-medium">Match confidence</p>
+          <p className="text-sm font-medium">Confiança da correspondência</p>
           <ul className="mt-5 space-y-4">
             {BANDS.map((band) => (
               <li key={band.range}>
@@ -137,13 +137,13 @@ export function MatchingSection() {
         <div className="grid gap-4">
           <div className="rounded-2xl border border-border bg-surface p-5">
             <Gauge aria-hidden className="size-5 text-accent" />
-            <p className="mt-3 font-medium">Deterministic first</p>
-            <p className="mt-1 text-sm text-muted">Transparent scoring you can inspect for every track.</p>
+            <p className="mt-3 font-medium">Determinístico primeiro</p>
+            <p className="mt-1 text-sm text-muted">Pontuação transparente que você pode conferir faixa a faixa.</p>
           </div>
           <div className="rounded-2xl border border-border bg-surface p-5">
             <ShieldCheck aria-hidden className="size-5 text-accent" />
-            <p className="mt-3 font-medium">AI only when allowed</p>
-            <p className="mt-1 text-sm text-muted">Optional tie-breaking, never used where a platform&apos;s terms forbid it.</p>
+            <p className="mt-3 font-medium">IA só quando permitido</p>
+            <p className="mt-1 text-sm text-muted">Desempate opcional, nunca usado quando os termos de uma plataforma proíbem.</p>
           </div>
         </div>
       </div>

@@ -32,7 +32,7 @@ export function ReviewPanel({ jobId, item, targetPlatform, onResolved }: ReviewP
     try {
       onResolved(await apiFetch<MigrationDetailDto>(`/api/migrations/${jobId}/items/${item.id}`, { method: "PATCH", json: body }));
     } catch (caught) {
-      setError(caught instanceof ApiClientError ? caught.message : "Couldn't save your choice.");
+      setError(caught instanceof ApiClientError ? caught.message : "Não foi possível salvar sua escolha.");
       setBusy(false);
     }
   };
@@ -51,7 +51,7 @@ export function ReviewPanel({ jobId, item, targetPlatform, onResolved }: ReviewP
 
       {item.candidates.length > 0 ? (
         <fieldset className="space-y-2">
-          <legend className="mb-2 text-xs font-medium tracking-wide text-muted uppercase">Possible matches on {targetName}</legend>
+          <legend className="mb-2 text-xs font-medium tracking-wide text-muted uppercase">Possíveis correspondências no {targetName}</legend>
           {item.candidates.map((candidate) => {
             const id = candidate.track.externalId;
             return (
@@ -66,7 +66,7 @@ export function ReviewPanel({ jobId, item, targetPlatform, onResolved }: ReviewP
                 <span className="min-w-0 flex-1">
                   <span className="block text-sm font-medium">{candidate.track.title}</span>
                   <span className="block truncate text-xs text-muted">
-                    {candidate.track.artists.join(", ") || "Unknown artist"} · {formatDuration(candidate.track.durationMs)}
+                    {candidate.track.artists.join(", ") || "Artista desconhecido"} · {formatDuration(candidate.track.durationMs)}
                   </span>
                   {candidate.versionDiff.length > 0 && (
                     <span className="mt-1.5 flex flex-wrap gap-1">
@@ -81,7 +81,7 @@ export function ReviewPanel({ jobId, item, targetPlatform, onResolved }: ReviewP
                 <span className="flex shrink-0 items-center gap-2">
                   <ScoreBadge score={candidate.score} />
                   {candidate.track.url && (
-                    <a href={candidate.track.url} target="_blank" rel="noreferrer" className="text-muted hover:text-foreground" aria-label={`Open ${candidate.track.title} on ${targetName}`}>
+                    <a href={candidate.track.url} target="_blank" rel="noreferrer" className="text-muted hover:text-foreground" aria-label={`Abrir ${candidate.track.title} no ${targetName}`}>
                       <ExternalLink aria-hidden className="size-3.5" />
                     </a>
                   )}
@@ -91,15 +91,15 @@ export function ReviewPanel({ jobId, item, targetPlatform, onResolved }: ReviewP
           })}
         </fieldset>
       ) : (
-        <p className="text-sm text-muted">No candidates were found on {targetName}.</p>
+        <p className="text-sm text-muted">Nenhuma candidata foi encontrada no {targetName}.</p>
       )}
 
       <div className="flex flex-wrap gap-2">
         <Button size="sm" onClick={() => choice && submit({ action: "confirm", candidateId: choice })} disabled={!choice || busy}>
-          Confirm
+          Confirmar
         </Button>
         <Button size="sm" variant="outline" onClick={() => submit({ action: "skip" })} disabled={busy}>
-          Skip
+          Pular
         </Button>
       </div>
 
@@ -111,12 +111,17 @@ export function ReviewPanel({ jobId, item, targetPlatform, onResolved }: ReviewP
         }}
       >
         <Label htmlFor={`link-${item.id}`} className="flex items-center gap-1.5 text-xs text-muted">
-          <Link2 aria-hidden className="size-3.5" /> Or paste a {targetName} link
+          <Link2 aria-hidden className="size-3.5" /> Ou cole um link do {targetName}
         </Label>
         <div className="flex gap-2">
-          <Input id={`link-${item.id}`} value={link} onChange={(e) => setLink(e.target.value)} placeholder={targetPlatform === "SPOTIFY" ? "https://open.spotify.com/track/…" : "https://music.youtube.com/watch?v=…"} />
+          <Input
+            id={`link-${item.id}`}
+            value={link}
+            onChange={(e) => setLink(e.target.value)}
+            placeholder={targetPlatform === "SPOTIFY" ? "https://open.spotify.com/track/…" : "https://music.youtube.com/watch?v=…"}
+          />
           <Button type="submit" size="md" variant="secondary" disabled={!link.trim() || busy}>
-            Use link
+            Usar link
           </Button>
         </div>
       </form>

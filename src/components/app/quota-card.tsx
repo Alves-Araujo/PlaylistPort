@@ -1,17 +1,17 @@
 import type { QuotaUsageDto } from "@/lib/api-types";
-import { formatDateTime } from "@/lib/format";
+import { formatDateTime, formatNumber } from "@/lib/format";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "../ui/card";
 import { Progress } from "../ui/progress";
 
-const LABELS: Record<string, string> = { default: "API units (reads & writes)", search: "Track searches" };
+const LABELS: Record<string, string> = { default: "Unidades da API (leituras e escritas)", search: "Buscas de faixas" };
 
 export function QuotaCard({ usage }: { usage: QuotaUsageDto[] }) {
   return (
     <Card>
       <CardHeader>
-        <CardTitle>YouTube API quota today</CardTitle>
+        <CardTitle>Cota da API do YouTube hoje</CardTitle>
         <CardDescription>
-          Shared by everyone using this server. Resets at midnight Pacific Time
+          Compartilhada por todos que usam este servidor. Renova à meia-noite do horário do Pacífico
           {usage[0] && ` (${formatDateTime(usage[0].resetsAt)})`}.
         </CardDescription>
       </CardHeader>
@@ -23,7 +23,7 @@ export function QuotaCard({ usage }: { usage: QuotaUsageDto[] }) {
               <div className="flex items-baseline justify-between text-sm">
                 <span className="text-muted">{LABELS[bucket.bucket] ?? bucket.bucket}</span>
                 <span className="font-medium tabular-nums">
-                  {bucket.used.toLocaleString("en-US")} / {bucket.limit.toLocaleString("en-US")}
+                  {formatNumber(bucket.used)} / {formatNumber(bucket.limit)}
                 </span>
               </div>
               <Progress

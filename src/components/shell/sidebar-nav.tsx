@@ -7,12 +7,12 @@ import { cn } from "@/lib/cn";
 import { ButtonLink } from "../ui/button";
 
 const NAV_ITEMS = [
-  { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
-  { href: "/playlists", label: "My Playlists", icon: ListMusic },
-  { href: "/connections", label: "Connections", icon: Plug },
-  { href: "/syncs", label: "Syncs", icon: RefreshCw },
-  { href: "/history", label: "History", icon: Clock, match: ["/migrations"] },
-  { href: "/settings", label: "Settings", icon: Settings },
+  { href: "/dashboard", label: "Painel", icon: LayoutDashboard },
+  { href: "/playlists", label: "Minhas playlists", icon: ListMusic },
+  { href: "/connections", label: "Conexões", icon: Plug },
+  { href: "/syncs", label: "Sincronizações", icon: RefreshCw },
+  { href: "/history", label: "Histórico", icon: Clock, match: ["/migrations"] },
+  { href: "/settings", label: "Configurações", icon: Settings },
 ];
 
 export function SidebarNav({ onNavigate }: { onNavigate?: () => void }) {
@@ -20,9 +20,9 @@ export function SidebarNav({ onNavigate }: { onNavigate?: () => void }) {
   return (
     <div className="flex flex-col gap-4">
       <ButtonLink href="/migrate" onClick={onNavigate} className="w-full justify-start" size="md">
-        <Plus /> New migration
+        <Plus /> Nova migração
       </ButtonLink>
-      <nav aria-label="Main">
+      <nav aria-label="Principal">
         <ul className="space-y-0.5">
           {NAV_ITEMS.map(({ href, label, icon: Icon, match }) => {
             const active = [href, ...(match ?? [])].some((p) => pathname === p || pathname.startsWith(`${p}/`));

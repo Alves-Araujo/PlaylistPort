@@ -54,6 +54,8 @@ export class SpotifyAuthProvider implements PlatformAuthProvider {
       state: params.state,
       code_challenge_method: "S256",
       code_challenge: params.codeChallenge,
+      // Always show Spotify's login/consent page so the user can pick (or switch) the account.
+      show_dialog: "true",
     }).toString();
     return url.toString();
   }

@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { connectHref } from "@/components/app/platform-connection-card";
+import { SandboxNotice } from "@/components/app/sandbox-notice";
 import { DisconnectButton } from "@/components/connections/disconnect-button";
 import { PlatformMark } from "@/components/platform/platform-mark";
 import { Badge } from "@/components/ui/badge";
@@ -12,16 +13,16 @@ import { formatDateHeading } from "@/lib/format";
 import { requireUser } from "@/server/auth/session";
 import { getPlatformsForUser } from "@/server/services/connection-service";
 
-export const metadata: Metadata = { title: "Connections" };
+export const metadata: Metadata = { title: "Conexões" };
 
 const NOTES: Partial<Record<Platform, string[]>> = {
   SPOTIFY: [
-    "Only playlists you own or collaborate on can be read (Spotify API restriction).",
-    "Apps in Development Mode support up to 5 users added in the Spotify Developer Dashboard.",
+    "Só é possível ler playlists que você criou ou em que colabora (restrição da API do Spotify).",
+    "Apps em modo de desenvolvimento aceitam até 5 usuários, cadastrados no Spotify Developer Dashboard.",
   ],
   YOUTUBE: [
-    "Uses the YouTube Data API. Playlists created here appear in your YouTube Music library.",
-    "The app has a shared daily quota (≈100 searches). Large migrations continue automatically the next day.",
+    "Usa a YouTube Data API. Playlists criadas aqui aparecem na sua biblioteca do YouTube Music.",
+    "O app tem uma cota diária compartilhada (≈100 buscas). Migrações grandes continuam automaticamente no dia seguinte.",
   ],
 };
 
@@ -31,7 +32,8 @@ export default async function ConnectionsPage({ searchParams }: { searchParams: 
 
   return (
     <div className="space-y-8">
-      <PageHeader title="Connections" description="Authorize music platforms. You can disconnect at any time." />
+      <PageHeader title="Conexões" description="Autorize plataformas de música. Você pode desconectar quando quiser." />
+      {user.isSandbox && <SandboxNotice />}
       {error && <Alert tone="danger">{error}</Alert>}
 
       <div className="grid gap-4 lg:grid-cols-2">
@@ -46,22 +48,24 @@ export default async function ConnectionsPage({ searchParams }: { searchParams: 
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-2">
                       <h2 className="font-semibold">{platform.name}</h2>
-                      {connection?.status === "ACTIVE" && (
+                      {connection?.status === "ACTIVE" && !connection.isSandbox && (
                         <Badge tone="success" dot>
-                          Connected
+                          Conectado
+                        </Badge>
+                      )}
+                      {connection?.isSandbox && (
+                        <Badge tone="warning" dot>
+                          Simulado
                         </Badge>
                       )}
                       {connection && connection.status !== "ACTIVE" && (
                         <Badge tone="danger" dot>
-                          Reconnect required
+                          Reconexão necessária
                         </Badge>
                       )}
-                      {connection?.isSandbox && <Badge tone="warning">Sandbox</Badge>}
                     </div>
                     <p className="mt-0.5 text-sm text-muted">
-                      {connection
-                        ? `${connection.displayName} · since ${formatDateHeading(connection.connectedAt)}`
-                        : platform.description}
+                      {connection ? `${connection.displayName} · desde ${formatDateHeading(connection.connectedAt)}` : platform.description}
                     </p>
                   </div>
                 </div>
@@ -83,7 +87,7 @@ export default async function ConnectionsPage({ searchParams }: { searchParams: 
 
                 {connection && connection.scopes.length > 0 && !connection.isSandbox && (
                   <details className="mt-3 text-xs text-muted">
-                    <summary className="cursor-pointer select-none hover:text-foreground">Permissions granted</summary>
+                    <summary className="cursor-pointer select-none hover:text-foreground">Permissões concedidas</summary>
                     <ul className="mt-2 flex flex-wrap gap-1.5">
                       {connection.scopes.map((scope) => (
                         <li key={scope} className="rounded-md bg-surface-2 px-1.5 py-0.5 font-mono text-[11px]">
@@ -101,16 +105,16 @@ export default async function ConnectionsPage({ searchParams }: { searchParams: 
                       aria-disabled={!platform.configured}
                       className={cn(buttonStyles("primary", "sm"), !platform.configured && "pointer-events-none opacity-40")}
                     >
-                      Connect {platform.name}
+                      {user.isSandbox ? `Conectar ${platform.name} (simulado)` : `Conectar ${platform.name}`}
                     </a>
                   )}
                   {connection && connection.status !== "ACTIVE" && (
                     <a href={connectHref(platform, "/connections")} className={buttonStyles("primary", "sm")}>
-                      Reconnect
+                      Reconectar
                     </a>
                   )}
                   {!platform.configured && !connection && (
-                    <span className="text-xs text-muted">Add OAuth credentials to .env to enable.</span>
+                    <span className="text-xs text-muted">Adicione as credenciais OAuth ao .env para ativar.</span>
                   )}
                   {connection && (
                     <div className="ml-auto flex w-full flex-col items-end sm:w-auto">
@@ -125,7 +129,7 @@ export default async function ConnectionsPage({ searchParams }: { searchParams: 
 
       <section aria-labelledby="coming-soon" className="space-y-3">
         <h2 id="coming-soon" className="text-sm font-semibold">
-          Coming soon
+          Em breve
         </h2>
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           {platforms

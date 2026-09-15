@@ -69,7 +69,7 @@ export class MigrationRunner {
     if (!job.sourceConnectionId || !job.targetConnectionId) {
       const error = new AppError({
         code: "NOT_FOUND",
-        userMessage: "A platform connection used by this migration was disconnected.",
+        userMessage: "Uma conexão de plataforma usada por esta migração foi desconectada.",
       });
       await store.updateJob(jobId, { status: "FAILED", completedAt: this.clock.now(), errorCode: error.code, errorMessage: error.userMessage });
       return { status: "FAILED", error };
@@ -130,11 +130,11 @@ export class MigrationRunner {
       await store.notify({
         userId: job.userId,
         type: counters.needsReview > 0 ? "MIGRATION_NEEDS_REVIEW" : "MIGRATION_COMPLETED",
-        title: counters.needsReview > 0 ? "Migration needs your review" : "Migration completed",
+        title: counters.needsReview > 0 ? "A migração precisa da sua revisão" : "Migração concluída",
         body:
           counters.needsReview > 0
-            ? `“${job.sourcePlaylistName}”: ${counters.needsReview} track(s) need a decision.`
-            : `“${job.sourcePlaylistName}” is now on ${platformName(job.targetPlatform)}.`,
+            ? `“${job.sourcePlaylistName}”: ${counters.needsReview} faixa(s) precisam de uma decisão sua.`
+            : `“${job.sourcePlaylistName}” agora está no ${platformName(job.targetPlatform)}.`,
         href: `/migrations/${jobId}`,
       });
       logEvent("migration.completed", { jobId, ...counters });
@@ -162,8 +162,8 @@ export class MigrationRunner {
         await store.notify({
           userId: job.userId,
           type: "MIGRATION_PAUSED",
-          title: "Migration paused",
-          body: `The daily ${platformName(caught.platform)} API quota is used up. “${job.sourcePlaylistName}” resumes automatically.`,
+          title: "Migração pausada",
+          body: `A cota diária da API do ${platformName(caught.platform)} acabou. “${job.sourcePlaylistName}” continua automaticamente.`,
           href: `/migrations/${job.id}`,
         });
       }
@@ -187,7 +187,7 @@ export class MigrationRunner {
     await store.notify({
       userId: job.userId,
       type: "MIGRATION_FAILED",
-      title: "Migration failed",
+      title: "A migração falhou",
       body: `“${job.sourcePlaylistName}”: ${error.userMessage}`,
       href: `/migrations/${job.id}`,
     });
@@ -274,7 +274,7 @@ export class MigrationRunner {
       for (const item of batch) {
         const targetId = item.targetTrack?.externalId;
         if (!targetId) {
-          await store.updateItem(item.id, { status: "FAILED", errorCode: "INTERNAL", errorMessage: "Missing matched track." });
+          await store.updateItem(item.id, { status: "FAILED", errorCode: "INTERNAL", errorMessage: "Faixa correspondente ausente." });
         } else if (present.has(targetId)) {
           await store.updateItem(item.id, { status: "ALREADY_PRESENT" });
         } else {

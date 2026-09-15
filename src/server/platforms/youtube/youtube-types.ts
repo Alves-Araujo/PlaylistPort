@@ -1,4 +1,4 @@
-/** Subset of YouTube Data API v3 payloads used by TuneBridge. */
+/** Subset of YouTube Data API v3 payloads used by PlaylistPort. */
 
 export interface YtThumbnail {
   url: string;

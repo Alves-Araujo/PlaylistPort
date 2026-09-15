@@ -8,7 +8,14 @@ export function connectHref(platform: PlatformDto, returnTo: string): string {
   return `/api/auth/${platform.slug}/connect?returnTo=${encodeURIComponent(returnTo)}`;
 }
 
-export function PlatformConnectionCard({ platform, returnTo = "/dashboard" }: { platform: PlatformDto; returnTo?: string }) {
+interface CardProps {
+  platform: PlatformDto;
+  returnTo?: string;
+  /** Sandbox users get simulated connections without a login page. */
+  sandbox?: boolean;
+}
+
+export function PlatformConnectionCard({ platform, returnTo = "/dashboard", sandbox = false }: CardProps) {
   const connection = platform.connection;
   return (
     <div className="flex items-center gap-4 rounded-2xl border border-border bg-surface p-5 shadow-xs">
@@ -16,16 +23,16 @@ export function PlatformConnectionCard({ platform, returnTo = "/dashboard" }: { 
       <div className="min-w-0 flex-1">
         <p className="font-medium">{platform.name}</p>
         <p className="truncate text-sm text-muted">
-          {connection ? connection.displayName : platform.configured ? "Not connected" : "Not configured on this server"}
+          {connection ? connection.displayName : platform.configured ? "Não conectado" : "Não configurado neste servidor"}
         </p>
       </div>
       {connection?.status === "ACTIVE" ? (
-        <Badge tone="success" dot>
-          Connected
+        <Badge tone={connection.isSandbox ? "warning" : "success"} dot>
+          {connection.isSandbox ? "Simulado" : "Conectado"}
         </Badge>
       ) : connection ? (
         <a href={connectHref(platform, returnTo)} className={buttonStyles("outline", "sm")}>
-          Reconnect
+          Reconectar
         </a>
       ) : (
         <a
@@ -33,7 +40,7 @@ export function PlatformConnectionCard({ platform, returnTo = "/dashboard" }: { 
           aria-disabled={!platform.configured}
           className={cn(buttonStyles("primary", "sm"), !platform.configured && "pointer-events-none opacity-40")}
         >
-          Connect
+          {sandbox ? "Conectar (simulado)" : "Conectar"}
         </a>
       )}
     </div>

@@ -4,25 +4,25 @@ import { Section, SectionHeading } from "./section";
 const STEPS = [
   {
     icon: Plug,
-    title: "Connect your accounts",
-    body: "Sign in with each platform through its official authorization page. We never see or store your password.",
+    title: "Conecte suas contas",
+    body: "Entre em cada plataforma pela página oficial de autorização. Nunca vemos nem guardamos sua senha.",
   },
   {
     icon: ListMusic,
-    title: "Pick a playlist",
-    body: "Choose where it comes from and where it should go — a new playlist or one you already have.",
+    title: "Escolha uma playlist",
+    body: "Defina de onde ela vem e para onde vai — uma playlist nova ou uma que você já tem.",
   },
   {
     icon: Workflow,
-    title: "Move it, or keep it in sync",
-    body: "Migrations run in the background. Turn on sync and changes on either side are carried over on a schedule.",
+    title: "Migre ou mantenha sincronizado",
+    body: "As migrações rodam em segundo plano. Ative a sincronização e as mudanças de um lado passam para o outro periodicamente.",
   },
 ];
 
 export function HowItWorks() {
   return (
     <Section id="how-it-works">
-      <SectionHeading eyebrow="How it works" title="Three steps. No spreadsheets." description="From two separate libraries to one playlist that lives everywhere." />
+      <SectionHeading eyebrow="Como funciona" title="Três passos. Sem planilhas." description="De duas bibliotecas separadas a uma playlist que está em todo lugar." />
       <ol className="mt-14 grid gap-4 md:grid-cols-3">
         {STEPS.map(({ icon: Icon, title, body }, index) => (
           <li key={title} className="relative rounded-2xl border border-border bg-surface p-6 shadow-xs">

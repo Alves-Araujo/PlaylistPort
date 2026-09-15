@@ -8,6 +8,7 @@ import type { Visibility } from "@/domain/music";
 import { PLATFORM_INFO, type Platform } from "@/domain/platform";
 import { apiFetch, ApiClientError } from "@/lib/api-client";
 import type { MigrationJobDto, PlatformDto, PlaylistDto } from "@/lib/api-types";
+import { formatNumber } from "@/lib/format";
 import { PlatformLabel, PlatformMark } from "../platform/platform-mark";
 import { PlaylistCover } from "../playlists/playlist-cover";
 import { PlaylistPicker } from "../playlists/playlist-picker";
@@ -19,7 +20,7 @@ import { RadioCard } from "../ui/radio-card";
 import { Stepper } from "./stepper";
 import { visibilityOptions } from "./visibility";
 
-const STEPS = ["Source", "Playlist", "Destination", "Target playlist", "Review"];
+const STEPS = ["Origem", "Playlist", "Destino", "Playlist de destino", "Revisão"];
 
 interface WizardProps {
   platforms: PlatformDto[];
@@ -53,7 +54,7 @@ function PlatformChoice({
                 <PlatformMark platform={platform.id} size="lg" />
                 <span className="min-w-0 flex-1">
                   <span className="block font-medium">{platform.name}</span>
-                  <span className="block truncate text-sm text-muted">{connected ? platform.connection!.displayName : "Not connected"}</span>
+                  <span className="block truncate text-sm text-muted">{connected ? platform.connection!.displayName : "Não conectado"}</span>
                 </span>
               </span>
             </RadioCard>
@@ -87,13 +88,7 @@ export function MigrationWizard({ platforms, initialSource, initialPlaylistId, i
     setDescription(playlist.description ?? "");
   };
 
-  const canContinue = [
-    Boolean(source),
-    Boolean(sourcePlaylist),
-    Boolean(target),
-    mode === "NEW" ? name.trim().length > 0 : Boolean(existing),
-    true,
-  ][step];
+  const canContinue = [Boolean(source), Boolean(sourcePlaylist), Boolean(target), mode === "NEW" ? name.trim().length > 0 : Boolean(existing), true][step];
 
   const start = async () => {
     if (!source || !sourcePlaylist || !target) return;
@@ -106,24 +101,21 @@ export function MigrationWizard({ platforms, initialSource, initialPlaylistId, i
           sourcePlatform: source,
           sourcePlaylistId: sourcePlaylist.externalId,
           targetPlatform: target,
-          target:
-            mode === "NEW"
-              ? { mode, name: name.trim(), description: description.trim() || null, visibility }
-              : { mode, playlistId: existing!.externalId },
+          target: mode === "NEW" ? { mode, name: name.trim(), description: description.trim() || null, visibility } : { mode, playlistId: existing!.externalId },
         },
       });
       router.push(`/migrations/${job.id}`);
     } catch (caught) {
       const apiError = caught instanceof ApiClientError ? caught : null;
-      setError({ message: apiError?.message ?? "Couldn't start the migration.", migrationId: apiError?.details?.migrationId as string | undefined });
+      setError({ message: apiError?.message ?? "Não foi possível iniciar a migração.", migrationId: apiError?.details?.migrationId as string | undefined });
       setSubmitting(false);
     }
   };
 
   if (connectedCount < 2) {
     return (
-      <Alert tone="info" title="Connect two platforms first" action={<Link href="/connections" className="text-sm font-medium underline">Go to connections</Link>}>
-        A migration needs a source and a destination account.
+      <Alert tone="info" title="Conecte duas plataformas primeiro" action={<Link href="/connections" className="text-sm font-medium underline">Ir para conexões</Link>}>
+        Uma migração precisa de uma conta de origem e uma de destino.
       </Alert>
     );
   }
@@ -136,7 +128,7 @@ export function MigrationWizard({ platforms, initialSource, initialPlaylistId, i
         <div key={step} className="animate-slide-up space-y-5">
           {step === 0 && (
             <>
-              <StepTitle title="Choose source" description="Where is the playlist today?" />
+              <StepTitle title="Escolha a origem" description="Onde a playlist está hoje?" />
               <PlatformChoice
                 name="source"
                 platforms={platforms}
@@ -153,20 +145,20 @@ export function MigrationWizard({ platforms, initialSource, initialPlaylistId, i
 
           {step === 1 && source && (
             <>
-              <StepTitle title="Choose a playlist" description={`Your playlists on ${PLATFORM_INFO[source].name}.`} />
+              <StepTitle title="Escolha uma playlist" description={`Suas playlists no ${PLATFORM_INFO[source].name}.`} />
               <PlaylistPicker
                 platform={source}
                 name="source-playlist"
                 value={sourcePlaylistId}
                 onChange={selectSourcePlaylist}
-                availability={(p) => (p.canReadItems ? { disabled: false } : { disabled: true, reason: "Only your own or collaborative playlists" })}
+                availability={(p) => (p.canReadItems ? { disabled: false } : { disabled: true, reason: "Só playlists suas ou colaborativas" })}
               />
             </>
           )}
 
           {step === 2 && (
             <>
-              <StepTitle title="Choose destination" description="Where should the playlist go?" />
+              <StepTitle title="Escolha o destino" description="Para onde a playlist deve ir?" />
               <PlatformChoice
                 name="target"
                 platforms={platforms}
@@ -183,18 +175,18 @@ export function MigrationWizard({ platforms, initialSource, initialPlaylistId, i
 
           {step === 3 && target && (
             <>
-              <StepTitle title="Target playlist" description={`Create a new playlist on ${PLATFORM_INFO[target].name} or add to one you already have.`} />
-              <div role="radiogroup" aria-label="Target playlist" className="grid gap-3 sm:grid-cols-2">
+              <StepTitle title="Playlist de destino" description={`Crie uma playlist nova no ${PLATFORM_INFO[target].name} ou adicione a uma que você já tem.`} />
+              <div role="radiogroup" aria-label="Playlist de destino" className="grid gap-3 sm:grid-cols-2">
                 <RadioCard name="mode" value="NEW" checked={mode === "NEW"} onChange={() => setMode("NEW")}>
                   <span>
-                    <span className="block font-medium">Create new playlist</span>
-                    <span className="block text-sm text-muted">Recommended</span>
+                    <span className="block font-medium">Criar nova playlist</span>
+                    <span className="block text-sm text-muted">Recomendado</span>
                   </span>
                 </RadioCard>
                 <RadioCard name="mode" value="EXISTING" checked={mode === "EXISTING"} onChange={() => setMode("EXISTING")}>
                   <span>
-                    <span className="block font-medium">Existing playlist</span>
-                    <span className="block text-sm text-muted">Tracks already there are skipped</span>
+                    <span className="block font-medium">Playlist existente</span>
+                    <span className="block text-sm text-muted">Faixas que já estão lá são ignoradas</span>
                   </span>
                 </RadioCard>
               </div>
@@ -202,15 +194,15 @@ export function MigrationWizard({ platforms, initialSource, initialPlaylistId, i
               {mode === "NEW" ? (
                 <div className="grid gap-4 sm:grid-cols-2">
                   <Field className="sm:col-span-2">
-                    <Label htmlFor="playlist-name">Name</Label>
+                    <Label htmlFor="playlist-name">Nome</Label>
                     <Input id="playlist-name" value={name} onChange={(e) => setName(e.target.value)} maxLength={150} required />
                   </Field>
                   <Field className="sm:col-span-2">
-                    <Label htmlFor="playlist-description">Description</Label>
+                    <Label htmlFor="playlist-description">Descrição</Label>
                     <Textarea id="playlist-description" value={description} onChange={(e) => setDescription(e.target.value)} maxLength={1000} />
                   </Field>
                   <Field>
-                    <Label htmlFor="playlist-visibility">Visibility</Label>
+                    <Label htmlFor="playlist-visibility">Visibilidade</Label>
                     <Select id="playlist-visibility" value={visibility} onChange={(e) => setVisibility(e.target.value as Visibility)}>
                       {visibilityOptions(target).map((option) => (
                         <option key={option.value} value={option.value}>
@@ -218,7 +210,7 @@ export function MigrationWizard({ platforms, initialSource, initialPlaylistId, i
                         </option>
                       ))}
                     </Select>
-                    <FieldHint>{target === "SPOTIFY" ? "Spotify has no unlisted option." : "Unlisted playlists are only visible with the link."}</FieldHint>
+                    <FieldHint>{target === "SPOTIFY" ? "O Spotify não tem a opção “não listada”." : "Playlists não listadas só aparecem para quem tem o link."}</FieldHint>
                   </Field>
                 </div>
               ) : (
@@ -227,7 +219,7 @@ export function MigrationWizard({ platforms, initialSource, initialPlaylistId, i
                   name="target-playlist"
                   value={existing?.externalId ?? null}
                   onChange={setExisting}
-                  availability={(p) => (p.canEdit ? { disabled: false } : { disabled: true, reason: "You can't edit this playlist" })}
+                  availability={(p) => (p.canEdit ? { disabled: false } : { disabled: true, reason: "Você não pode editar esta playlist" })}
                 />
               )}
             </>
@@ -235,33 +227,32 @@ export function MigrationWizard({ platforms, initialSource, initialPlaylistId, i
 
           {step === 4 && source && sourcePlaylist && target && (
             <>
-              <StepTitle title="Review" description="Everything look right?" />
+              <StepTitle title="Revisão" description="Está tudo certo?" />
               <dl className="grid gap-3 sm:grid-cols-2">
-                <SummaryBlock label="Source">
+                <SummaryBlock label="Origem">
                   <PlatformLabel platform={source} />
                   <PlaylistLine name={sourcePlaylist.name} imageUrl={sourcePlaylist.imageUrl} />
                 </SummaryBlock>
-                <SummaryBlock label="Destination">
+                <SummaryBlock label="Destino">
                   <PlatformLabel platform={target} />
                   <PlaylistLine
                     name={mode === "NEW" ? name : existing!.name}
                     imageUrl={mode === "NEW" ? null : existing!.imageUrl}
-                    hint={mode === "NEW" ? `New · ${visibilityOptions(target).find((v) => v.value === visibility)?.label}` : "Existing playlist"}
+                    hint={mode === "NEW" ? `Nova · ${visibilityOptions(target).find((v) => v.value === visibility)?.label}` : "Playlist existente"}
                   />
                 </SummaryBlock>
-                <SummaryBlock label="Tracks" className="sm:col-span-2">
-                  <p className="text-2xl font-semibold tabular-nums">{sourcePlaylist.trackCount.toLocaleString("en-US")}</p>
+                <SummaryBlock label="Faixas" className="sm:col-span-2">
+                  <p className="text-2xl font-semibold tabular-nums">{formatNumber(sourcePlaylist.trackCount)}</p>
                 </SummaryBlock>
               </dl>
               {target === "YOUTUBE" && !isSandbox && (
-                <Alert tone="info" title="About YouTube limits">
-                  YouTube allows this app about 100 track searches per day across all users. Tracks matched before are reused, and larger playlists continue automatically after the daily reset.
+                <Alert tone="info" title="Sobre os limites do YouTube">
+                  O YouTube permite cerca de 100 buscas de faixas por dia para este app, somando todos os usuários. Faixas encontradas antes são reaproveitadas, e playlists maiores continuam automaticamente depois da renovação diária.
                 </Alert>
               )}
               {error && (
                 <Alert tone="danger">
-                  {error.message}{" "}
-                  {error.migrationId && <Link href={`/migrations/${error.migrationId}`}>View migration</Link>}
+                  {error.message} {error.migrationId && <Link href={`/migrations/${error.migrationId}`}>Ver migração</Link>}
                 </Alert>
               )}
             </>
@@ -270,15 +261,15 @@ export function MigrationWizard({ platforms, initialSource, initialPlaylistId, i
       </CardContent>
       <CardFooter className="justify-between">
         <Button variant="ghost" onClick={() => setStep((s) => Math.max(0, s - 1))} disabled={step === 0 || submitting}>
-          <ArrowLeft /> Back
+          <ArrowLeft /> Voltar
         </Button>
         {step < STEPS.length - 1 ? (
           <Button onClick={() => setStep((s) => s + 1)} disabled={!canContinue}>
-            Continue <ArrowRight />
+            Continuar <ArrowRight />
           </Button>
         ) : (
           <Button onClick={start} disabled={submitting}>
-            {submitting ? "Starting…" : "Start Migration"}
+            {submitting ? "Iniciando…" : "Iniciar migração"}
           </Button>
         )}
       </CardFooter>

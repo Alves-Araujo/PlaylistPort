@@ -6,7 +6,7 @@ import { EmptyState, PageHeader } from "@/components/ui/feedback";
 import { requireUser } from "@/server/auth/session";
 import { getPlatformsForUser } from "@/server/services/connection-service";
 
-export const metadata: Metadata = { title: "My Playlists" };
+export const metadata: Metadata = { title: "Minhas playlists" };
 
 export default async function PlaylistsPage() {
   const user = await requireUser();
@@ -15,13 +15,13 @@ export default async function PlaylistsPage() {
 
   return (
     <div className="space-y-8">
-      <PageHeader title="My Playlists" description="Browse playlists on your connected platforms and move or sync them." />
+      <PageHeader title="Minhas playlists" description="Veja as playlists das suas plataformas conectadas e migre ou sincronize." />
       {connected.length === 0 ? (
         <EmptyState
           icon={Plug}
-          title="No platforms connected"
-          description="Connect Spotify or YouTube Music to see your playlists."
-          action={<ButtonLink href="/connections">Connect a platform</ButtonLink>}
+          title="Nenhuma plataforma conectada"
+          description="Conecte o Spotify ou o YouTube Music para ver suas playlists."
+          action={<ButtonLink href="/connections">Conectar uma plataforma</ButtonLink>}
         />
       ) : (
         <PlaylistBrowser platforms={connected} />

@@ -1,4 +1,4 @@
-/** Subset of Spotify Web API payloads used by TuneBridge (post February 2026 schema). */
+/** Subset of Spotify Web API payloads used by PlaylistPort (post February 2026 schema). */
 
 export interface SpotifyImage {
   url: string;

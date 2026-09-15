@@ -7,9 +7,9 @@ export function PlatformsSection() {
   return (
     <Section id="platforms" className="bg-surface-2/40">
       <SectionHeading
-        eyebrow="Supported platforms"
-        title="Starting with two. Built for many."
-        description="Every integration plugs into the same engine, so new platforms get migration, sync and matching from day one."
+        eyebrow="Plataformas suportadas"
+        title="Começando com duas. Feito para muitas."
+        description="Toda integração usa o mesmo motor, então novas plataformas já chegam com migração, sincronização e correspondência inteligente."
       />
       <ul className="mt-14 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
         {PLATFORMS.map((platform) => {
@@ -19,21 +19,21 @@ export function PlatformsSection() {
               <PlatformMark platform={platform} size="lg" />
               <div className="min-w-0 flex-1">
                 <p className="font-medium">{info.name}</p>
-                <p className="truncate text-sm text-muted">{info.available ? "Migration & sync" : `Planned · ${info.roadmap}`}</p>
+                <p className="truncate text-sm text-muted">{info.available ? "Migração e sincronização" : `Planejado · ${info.roadmap}`}</p>
               </div>
               {info.available ? (
                 <Badge tone="success" dot>
-                  Available
+                  Disponível
                 </Badge>
               ) : (
-                <Badge>Coming soon</Badge>
+                <Badge>Em breve</Badge>
               )}
             </li>
           );
         })}
       </ul>
       <p className="mx-auto mt-6 max-w-2xl text-center text-xs text-muted">
-        Platform names are trademarks of their respective owners. TuneBridge is an independent product and is not affiliated with, endorsed or sponsored by them.
+        Os nomes das plataformas são marcas de seus respectivos donos. O PlaylistPort é um produto independente, sem afiliação, endosso ou patrocínio delas.
       </p>
     </Section>
   );

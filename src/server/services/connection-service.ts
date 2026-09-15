@@ -26,9 +26,9 @@ export async function getPlatformsForUser(user: { id: string; isSandbox: boolean
 export async function getActiveConnection(userId: string, platform: Platform): Promise<PlatformConnection> {
   const connection = await getPrisma().platformConnection.findUnique({ where: { userId_platform: { userId, platform } } });
   const name = PLATFORM_INFO[platform].name;
-  if (!connection) throw new AppError({ code: "NOT_FOUND", userMessage: `Connect ${name} first.` });
+  if (!connection) throw new AppError({ code: "NOT_FOUND", userMessage: `Conecte o ${name} primeiro.` });
   if (connection.status !== "ACTIVE") {
-    throw new AppError({ code: "REAUTH_REQUIRED", userMessage: `Reconnect ${name} to continue.` });
+    throw new AppError({ code: "REAUTH_REQUIRED", userMessage: `Reconecte o ${name} para continuar.` });
   }
   return connection;
 }
@@ -52,7 +52,7 @@ export async function linkConnection(input: {
     where: { platform_externalAccountId_isSandbox: { platform, externalAccountId: account.externalAccountId, isSandbox: false } },
   });
   if (existing && input.currentUserId && existing.userId !== input.currentUserId) {
-    throw new AppError({ code: "CONFLICT", userMessage: `This ${name} account is already connected to another ${APP_NAME} account.` });
+    throw new AppError({ code: "CONFLICT", userMessage: `Esta conta do ${name} já está conectada a outra conta do ${APP_NAME}.` });
   }
 
   const tokenData = {
@@ -76,7 +76,7 @@ export async function linkConnection(input: {
   if (userId) {
     const other = await prisma.platformConnection.findUnique({ where: { userId_platform: { userId, platform } } });
     if (other) {
-      throw new AppError({ code: "CONFLICT", userMessage: `Disconnect your current ${name} account before connecting a different one.` });
+      throw new AppError({ code: "CONFLICT", userMessage: `Desconecte sua conta atual do ${name} antes de conectar outra.` });
     }
   } else {
     const user = await prisma.user.create({
@@ -104,7 +104,7 @@ export interface DisconnectResult {
 export async function disconnectPlatform(userId: string, platform: Platform): Promise<DisconnectResult> {
   const prisma = getPrisma();
   const connection = await prisma.platformConnection.findUnique({ where: { userId_platform: { userId, platform } } });
-  if (!connection) throw new AppError({ code: "NOT_FOUND", userMessage: "This platform isn't connected." });
+  if (!connection) throw new AppError({ code: "NOT_FOUND", userMessage: "Esta plataforma não está conectada." });
 
   let revokedAtProvider = false;
   if (!connection.isSandbox) {
@@ -128,11 +128,11 @@ export async function disconnectPlatform(userId: string, platform: Platform): Pr
     const jobIds = jobs.map((j) => j.id);
     await tx.migrationJob.updateMany({
       where: { id: { in: jobIds }, status: { in: ["QUEUED", "RUNNING", "WAITING_QUOTA"] } },
-      data: { status: "CANCELLED", errorCode: "NOT_FOUND", errorMessage: "A connected platform was removed." },
+      data: { status: "CANCELLED", errorCode: "NOT_FOUND", errorMessage: "Uma plataforma conectada foi removida." },
     });
     await tx.migrationItem.deleteMany({ where: { jobId: { in: jobIds } } });
-    await tx.migrationJob.updateMany({ where: { sourceConnectionId: connection.id }, data: { sourcePlaylistName: "Removed playlist" } });
-    await tx.migrationJob.updateMany({ where: { targetConnectionId: connection.id }, data: { targetPlaylistName: "Removed playlist" } });
+    await tx.migrationJob.updateMany({ where: { sourceConnectionId: connection.id }, data: { sourcePlaylistName: "Playlist removida" } });
+    await tx.migrationJob.updateMany({ where: { targetConnectionId: connection.id }, data: { targetPlaylistName: "Playlist removida" } });
     await tx.trackMapping.deleteMany({ where: { userId, OR: [{ targetPlatform: platform }, { sourceTrack: { platform } }] } });
     // Cascades: cached playlists, syncs (with their ledger, events and history).
     await tx.platformConnection.delete({ where: { id: connection.id } });

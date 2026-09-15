@@ -4,7 +4,7 @@ import { SiteHeader } from "@/components/marketing/site-header";
 import { APP_NAME } from "@/lib/brand";
 import { getEnv } from "@/lib/env";
 
-export const metadata: Metadata = { title: "Privacy" };
+export const metadata: Metadata = { title: "Privacidade" };
 
 /**
  * Template privacy policy covering the disclosures required by the YouTube API Services
@@ -16,55 +16,55 @@ export default function PrivacyPage() {
     <>
       <SiteHeader signedIn={false} />
       <main id="main" className="px-4 py-16 sm:px-6">
-        <article className="mx-auto max-w-2xl space-y-6 text-[15px] leading-relaxed text-muted [&_h2]:mt-10 [&_h2]:text-lg [&_h2]:font-semibold [&_h2]:text-foreground [&_a]:text-foreground [&_a]:underline">
-          <h1 className="text-3xl font-semibold tracking-tight text-foreground">Privacy policy</h1>
+        <article className="mx-auto max-w-2xl space-y-6 text-[15px] leading-relaxed text-muted [&_a]:text-foreground [&_a]:underline [&_h2]:mt-10 [&_h2]:text-lg [&_h2]:font-semibold [&_h2]:text-foreground">
+          <h1 className="text-3xl font-semibold tracking-tight text-foreground">Política de privacidade</h1>
           <p>
-            {APP_NAME} helps you copy and synchronize playlists between music services. This page explains what we access, why, and how you stay in control.
+            O {APP_NAME} ajuda você a copiar e sincronizar playlists entre serviços de música. Esta página explica o que acessamos, por quê e como você mantém o controle.
           </p>
 
-          <h2>What we access</h2>
+          <h2>O que acessamos</h2>
           <ul className="list-disc space-y-1 pl-5">
-            <li>Basic profile information (display name, profile picture, and email when the platform provides it).</li>
-            <li>Your playlists and their tracks on the platforms you connect, and the ability to create playlists and add or remove tracks on your behalf.</li>
-            <li>OAuth access and refresh tokens, stored encrypted (AES-256-GCM) and never exposed to your browser.</li>
+            <li>Informações básicas de perfil (nome de exibição, foto e e-mail, quando a plataforma fornece).</li>
+            <li>Suas playlists e as faixas delas nas plataformas que você conecta, além da permissão para criar playlists e adicionar ou remover faixas em seu nome.</li>
+            <li>Tokens OAuth de acesso e de renovação, guardados com criptografia (AES-256-GCM) e nunca expostos ao seu navegador.</li>
           </ul>
-          <p>We never ask for, receive or store your platform passwords.</p>
+          <p>Nunca pedimos, recebemos ou guardamos suas senhas das plataformas.</p>
 
-          <h2>How we use it</h2>
+          <h2>Como usamos</h2>
           <p>
-            Only to perform the migrations and syncs you request: reading source playlists, finding matching tracks on the destination platform and updating the destination playlist. We do not sell data, show ads, or build profiles.
+            Apenas para executar as migrações e sincronizações que você solicita: ler as playlists de origem, encontrar as faixas correspondentes na plataforma de destino e atualizar a playlist de destino. Não vendemos dados, não exibimos anúncios e não criamos perfis.
           </p>
 
-          <h2>YouTube API Services</h2>
+          <h2>Serviços de API do YouTube</h2>
           <p>
-            {APP_NAME} uses YouTube API Services. By connecting a Google account you agree to the{" "}
-            <a href="https://www.youtube.com/t/terms" rel="noreferrer">YouTube Terms of Service</a>, and your data is also subject to the{" "}
-            <a href="https://policies.google.com/privacy" rel="noreferrer">Google Privacy Policy</a>. You can revoke access at any time in your{" "}
-            <a href="https://myaccount.google.com/permissions" rel="noreferrer">Google security settings</a>.
+            O {APP_NAME} usa os Serviços de API do YouTube. Ao conectar uma conta Google, você concorda com os{" "}
+            <a href="https://www.youtube.com/t/terms" rel="noreferrer">Termos de Serviço do YouTube</a>, e seus dados também estão sujeitos à{" "}
+            <a href="https://policies.google.com/privacy" rel="noreferrer">Política de Privacidade do Google</a>. Você pode revogar o acesso a qualquer momento nas{" "}
+            <a href="https://myaccount.google.com/permissions" rel="noreferrer">configurações de segurança do Google</a>.
           </p>
 
           <h2>Spotify</h2>
           <p>
-            You can remove {APP_NAME}&apos;s access at any time from your <a href="https://www.spotify.com/account/apps/" rel="noreferrer">Spotify account apps page</a>. Spotify content is never used to train or feed AI models.
+            Você pode remover o acesso do {APP_NAME} a qualquer momento na <a href="https://www.spotify.com/account/apps/" rel="noreferrer">página de apps da sua conta Spotify</a>. Conteúdo do Spotify nunca é usado para treinar ou alimentar modelos de IA.
           </p>
 
-          <h2>Retention and deletion</h2>
+          <h2>Retenção e exclusão</h2>
           <ul className="list-disc space-y-1 pl-5">
-            <li>Data obtained from YouTube is kept for at most {retention} days and is refreshed or deleted after that.</li>
-            <li>Disconnecting a platform deletes its tokens and the data obtained through it, including related syncs and migration details. Deleting your account removes everything.</li>
-            <li>If you revoke access directly on the platform, related data is deleted within 7 days of us detecting it.</li>
+            <li>Dados obtidos do YouTube são mantidos por no máximo {retention} dias e depois atualizados ou apagados.</li>
+            <li>Desconectar uma plataforma apaga os tokens e os dados obtidos por ela, incluindo sincronizações e detalhes de migração relacionados. Excluir sua conta remove tudo.</li>
+            <li>Se você revogar o acesso diretamente na plataforma, os dados relacionados são apagados em até 7 dias após detectarmos a revogação.</li>
           </ul>
 
-          <h2>AI</h2>
+          <h2>IA</h2>
           <p>
-            Matching is deterministic by default. If you enable AI assistance, only minimal track metadata (title, artists, album, duration) may be sent to the configured AI provider, and never data from platforms whose terms forbid it.
+            A correspondência de faixas é determinística por padrão. Se você ativar a assistência de IA, apenas metadados mínimos (título, artistas, álbum e duração) podem ser enviados ao provedor configurado, e nunca dados de plataformas cujos termos proíbem.
           </p>
 
           <h2>Cookies</h2>
-          <p>We use strictly necessary cookies: a session cookie and a short-lived cookie that protects the sign-in flow. No third-party tracking cookies.</p>
+          <p>Usamos apenas cookies estritamente necessários: um cookie de sessão e um cookie de curta duração que protege o fluxo de login. Não há cookies de rastreamento de terceiros.</p>
 
-          <h2>Contact</h2>
-          <p>Questions or deletion requests: privacy@your-domain.example (replace before launch).</p>
+          <h2>Contato</h2>
+          <p>Dúvidas ou pedidos de exclusão: privacidade@seu-dominio.example (substitua antes do lançamento).</p>
         </article>
       </main>
       <SiteFooter />

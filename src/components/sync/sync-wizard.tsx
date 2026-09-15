@@ -46,8 +46,8 @@ export function SyncWizard({ platforms, initialPlatformA, initialPlaylistA, minI
 
   if (connected.length < 2) {
     return (
-      <Alert tone="info" title="Connect two platforms first">
-        A sync links a playlist on one platform with a playlist on another.
+      <Alert tone="info" title="Conecte duas plataformas primeiro">
+        Uma sincronização vincula uma playlist de uma plataforma a uma playlist de outra.
       </Alert>
     );
   }
@@ -75,15 +75,15 @@ export function SyncWizard({ platforms, initialPlatformA, initialPlaylistA, minI
       });
       router.push(`/syncs/${sync.id}`);
     } catch (caught) {
-      setError(caught instanceof ApiClientError ? caught.message : "Couldn't create the sync.");
+      setError(caught instanceof ApiClientError ? caught.message : "Não foi possível criar a sincronização.");
       setBusy(false);
     }
   };
 
   const directions: Array<{ value: SyncDirectionDto; label: string; icon: typeof ArrowLeftRight; hint: string }> = [
-    { value: "BIDIRECTIONAL", label: "Two-way", icon: ArrowLeftRight, hint: "Changes on either side are copied." },
-    { value: "A_TO_B", label: `${nameA} → ${nameB}`, icon: ArrowRight, hint: `Only ${nameA} changes are copied.` },
-    { value: "B_TO_A", label: `${nameB} → ${nameA}`, icon: ArrowLeft, hint: `Only ${nameB} changes are copied.` },
+    { value: "BIDIRECTIONAL", label: "Duas vias", icon: ArrowLeftRight, hint: "Mudanças de qualquer lado são copiadas." },
+    { value: "A_TO_B", label: `${nameA} → ${nameB}`, icon: ArrowRight, hint: `Só as mudanças do ${nameA} são copiadas.` },
+    { value: "B_TO_A", label: `${nameB} → ${nameA}`, icon: ArrowLeft, hint: `Só as mudanças do ${nameB} são copiadas.` },
   ];
 
   return (
@@ -91,10 +91,10 @@ export function SyncWizard({ platforms, initialPlatformA, initialPlaylistA, minI
       <Card>
         <CardHeader>
           <CardTitle>1. Playlist</CardTitle>
-          <CardDescription>Choose the playlist to keep in sync.</CardDescription>
+          <CardDescription>Escolha a playlist que será mantida sincronizada.</CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
-          <div role="radiogroup" aria-label="Platform" className="flex flex-wrap gap-2">
+          <div role="radiogroup" aria-label="Plataforma" className="flex flex-wrap gap-2">
             {connected.map((p) => (
               <button
                 key={p.id}
@@ -127,7 +127,7 @@ export function SyncWizard({ platforms, initialPlatformA, initialPlaylistA, minI
                 setPlaylistAId(p.externalId);
                 setName((current) => current || p.name);
               }}
-              availability={(p) => (p.canEdit && p.canReadItems ? { disabled: false } : { disabled: true, reason: "Only playlists you can edit" })}
+              availability={(p) => (p.canEdit && p.canReadItems ? { disabled: false } : { disabled: true, reason: "Só playlists que você pode editar" })}
             />
           )}
         </CardContent>
@@ -136,32 +136,32 @@ export function SyncWizard({ platforms, initialPlatformA, initialPlaylistA, minI
       {platformB && (
         <Card>
           <CardHeader>
-            <CardTitle>2. Sync with {nameB}</CardTitle>
-            <CardDescription>Create a matching playlist or link one you already have.</CardDescription>
+            <CardTitle>2. Sincronizar com o {nameB}</CardTitle>
+            <CardDescription>Crie uma playlist correspondente ou vincule uma que você já tem.</CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
-            <div role="radiogroup" aria-label="Destination playlist" className="grid gap-3 sm:grid-cols-2">
+            <div role="radiogroup" aria-label="Playlist de destino" className="grid gap-3 sm:grid-cols-2">
               <RadioCard name="sync-mode" value="NEW" checked={mode === "NEW"} onChange={() => setMode("NEW")}>
                 <span>
-                  <span className="block font-medium">Create new playlist</span>
-                  <span className="block text-sm text-muted">Filled on the first sync</span>
+                  <span className="block font-medium">Criar nova playlist</span>
+                  <span className="block text-sm text-muted">Preenchida na primeira sincronização</span>
                 </span>
               </RadioCard>
               <RadioCard name="sync-mode" value="EXISTING" checked={mode === "EXISTING"} onChange={() => setMode("EXISTING")}>
                 <span>
-                  <span className="block font-medium">Existing playlist</span>
-                  <span className="block text-sm text-muted">Both playlists are merged</span>
+                  <span className="block font-medium">Playlist existente</span>
+                  <span className="block text-sm text-muted">As duas playlists são mescladas</span>
                 </span>
               </RadioCard>
             </div>
             {mode === "NEW" ? (
               <div className="grid gap-4 sm:grid-cols-[1fr_180px]">
                 <Field>
-                  <Label htmlFor="sync-name">Name</Label>
+                  <Label htmlFor="sync-name">Nome</Label>
                   <Input id="sync-name" value={name} onChange={(e) => setName(e.target.value)} maxLength={150} />
                 </Field>
                 <Field>
-                  <Label htmlFor="sync-visibility">Visibility</Label>
+                  <Label htmlFor="sync-visibility">Visibilidade</Label>
                   <Select id="sync-visibility" value={visibility} onChange={(e) => setVisibility(e.target.value as Visibility)}>
                     {visibilityOptions(platformB).map((o) => (
                       <option key={o.value} value={o.value}>
@@ -178,7 +178,7 @@ export function SyncWizard({ platforms, initialPlatformA, initialPlaylistA, minI
                 name="sync-playlist-b"
                 value={playlistB?.externalId ?? null}
                 onChange={setPlaylistB}
-                availability={(p) => (p.canEdit ? { disabled: false } : { disabled: true, reason: "You can't edit this playlist" })}
+                availability={(p) => (p.canEdit ? { disabled: false } : { disabled: true, reason: "Você não pode editar esta playlist" })}
               />
             )}
           </CardContent>
@@ -187,11 +187,11 @@ export function SyncWizard({ platforms, initialPlatformA, initialPlaylistA, minI
 
       <Card>
         <CardHeader>
-          <CardTitle>3. Options</CardTitle>
+          <CardTitle>3. Opções</CardTitle>
         </CardHeader>
         <CardContent className="space-y-6">
           <fieldset>
-            <legend className="text-[13px] font-medium">Direction</legend>
+            <legend className="text-[13px] font-medium">Direção</legend>
             <div className="mt-2 grid gap-3 sm:grid-cols-3">
               {directions.map(({ value, label, icon: Icon, hint }) => (
                 <RadioCard key={value} name="direction" value={value} checked={direction === value} onChange={() => setDirection(value)}>
@@ -207,7 +207,7 @@ export function SyncWizard({ platforms, initialPlatformA, initialPlaylistA, minI
           </fieldset>
           <div className="grid gap-6 sm:grid-cols-2">
             <Field>
-              <Label htmlFor="sync-interval">Check for changes</Label>
+              <Label htmlFor="sync-interval">Verificar mudanças</Label>
               <Select id="sync-interval" value={interval} onChange={(e) => setIntervalMinutes(Number(e.target.value))}>
                 {intervalOptions(minInterval).map((o) => (
                   <option key={o.value} value={o.value}>
@@ -215,21 +215,21 @@ export function SyncWizard({ platforms, initialPlatformA, initialPlaylistA, minI
                   </option>
                 ))}
               </Select>
-              <FieldHint>Longer intervals use less of the platforms&apos; API quota.</FieldHint>
+              <FieldHint>Intervalos maiores usam menos cota das APIs das plataformas.</FieldHint>
             </Field>
             <div className="flex items-start justify-between gap-4">
               <div>
-                <Label htmlFor="sync-removals">Sync removals</Label>
-                <FieldHint className="mt-1">When a track is removed on one side, remove it on the other.</FieldHint>
+                <Label htmlFor="sync-removals">Sincronizar remoções</Label>
+                <FieldHint className="mt-1">Quando uma faixa é removida de um lado, remove também do outro.</FieldHint>
               </div>
-              <Switch id="sync-removals" checked={propagateRemovals} onCheckedChange={setPropagateRemovals} label="Sync removals" />
+              <Switch id="sync-removals" checked={propagateRemovals} onCheckedChange={setPropagateRemovals} label="Sincronizar remoções" />
             </div>
           </div>
         </CardContent>
         <CardFooter className="flex-col items-stretch gap-3 sm:flex-row sm:items-center sm:justify-between">
-          {error ? <p className="text-sm font-medium text-danger">{error}</p> : <span className="text-sm text-muted">The first sync starts right away.</span>}
+          {error ? <p className="text-sm font-medium text-danger">{error}</p> : <span className="text-sm text-muted">A primeira sincronização começa na hora.</span>}
           <Button onClick={create} disabled={!valid || busy}>
-            {busy ? "Creating…" : "Create sync"}
+            {busy ? "Criando…" : "Criar sincronização"}
           </Button>
         </CardFooter>
       </Card>

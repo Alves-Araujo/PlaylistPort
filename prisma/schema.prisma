@@ -1,4 +1,4 @@
-// TuneBridge data model.
+// PlaylistPort data model.
 // Platform-specific data lives behind generic columns (externalId, itemRef, snapshotToken)
 // so new integrations do not require schema changes.
 

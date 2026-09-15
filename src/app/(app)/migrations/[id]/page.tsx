@@ -6,7 +6,7 @@ import { isAppError } from "@/domain/errors";
 import { requireUser } from "@/server/auth/session";
 import { getMigration } from "@/server/services/migration-service";
 
-export const metadata: Metadata = { title: "Migration" };
+export const metadata: Metadata = { title: "Migração" };
 
 export default async function MigrationPage({ params }: { params: Promise<{ id: string }> }) {
   const [{ id }, user] = await Promise.all([params, requireUser()]);
@@ -17,9 +17,9 @@ export default async function MigrationPage({ params }: { params: Promise<{ id: 
 
   return (
     <div className="mx-auto max-w-4xl space-y-6">
-      <nav aria-label="Breadcrumb" className="text-sm text-muted">
+      <nav aria-label="Navegação estrutural" className="text-sm text-muted">
         <Link href="/history" className="hover:text-foreground">
-          History
+          Histórico
         </Link>
         <span aria-hidden> / </span>
         <span className="text-foreground">{detail.job.sourcePlaylistName}</span>

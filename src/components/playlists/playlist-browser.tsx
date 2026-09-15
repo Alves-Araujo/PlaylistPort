@@ -20,7 +20,7 @@ export function PlaylistBrowser({ platforms }: { platforms: Platform[] }) {
 
   return (
     <div className="space-y-6">
-      <div role="tablist" aria-label="Platform" className="inline-flex rounded-xl border border-border bg-surface-2 p-1">
+      <div role="tablist" aria-label="Plataforma" className="inline-flex rounded-xl border border-border bg-surface-2 p-1">
         {platforms.map((platform) => (
           <button
             key={platform}
@@ -48,17 +48,17 @@ export function PlaylistBrowser({ platforms }: { platforms: Platform[] }) {
           </div>
         )}
         {error && (
-          <Alert tone="danger" title="Couldn't load playlists" action={<Button size="sm" variant="outline" onClick={() => void reload()}>Try again</Button>}>
+          <Alert tone="danger" title="Não foi possível carregar as playlists" action={<Button size="sm" variant="outline" onClick={() => void reload()}>Tentar novamente</Button>}>
             {error.message}
           </Alert>
         )}
         {data && data.stale && (
-          <Alert tone="warning" title="Showing saved playlists" className="mb-4">
+          <Alert tone="warning" title="Mostrando playlists salvas" className="mb-4">
             {data.notice}
           </Alert>
         )}
         {data && data.playlists.length === 0 && (
-          <EmptyState icon={ListMusic} title="No playlists yet" description={`Playlists you create on ${PLATFORM_INFO[active].name} will appear here.`} />
+          <EmptyState icon={ListMusic} title="Nenhuma playlist ainda" description={`As playlists que você criar no ${PLATFORM_INFO[active].name} aparecerão aqui.`} />
         )}
         {data && data.playlists.length > 0 && (
           <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
@@ -68,10 +68,10 @@ export function PlaylistBrowser({ platforms }: { platforms: Platform[] }) {
                   <PlaylistCover name={playlist.name} src={playlist.imageUrl} className="size-16" />
                   <div className="min-w-0 flex-1">
                     <p className="truncate font-medium">{playlist.name}</p>
-                    <p className="text-sm text-muted">{pluralize(playlist.trackCount, "track")}</p>
+                    <p className="text-sm text-muted">{pluralize(playlist.trackCount, "faixa")}</p>
                     <div className="mt-1.5 flex flex-wrap gap-1.5">
-                      {playlist.visibility !== "PUBLIC" && <Badge>{playlist.visibility === "UNLISTED" ? "Unlisted" : "Private"}</Badge>}
-                      {!playlist.isOwner && <Badge>by {playlist.ownerName}</Badge>}
+                      {playlist.visibility !== "PUBLIC" && <Badge>{playlist.visibility === "UNLISTED" ? "Não listada" : "Privada"}</Badge>}
+                      {!playlist.isOwner && <Badge>de {playlist.ownerName}</Badge>}
                     </div>
                   </div>
                 </div>
@@ -80,21 +80,21 @@ export function PlaylistBrowser({ platforms }: { platforms: Platform[] }) {
                   {playlist.canReadItems ? (
                     <>
                       <ButtonLink href={`/migrate?source=${active}&playlist=${encodeURIComponent(playlist.externalId)}`} size="sm">
-                        <ArrowRightLeft /> Migrate
+                        <ArrowRightLeft /> Migrar
                       </ButtonLink>
                       {playlist.canEdit && (
                         <ButtonLink href={`/syncs/new?platformA=${active}&playlistA=${encodeURIComponent(playlist.externalId)}`} size="sm" variant="outline">
-                          <RefreshCw /> Sync
+                          <RefreshCw /> Sincronizar
                         </ButtonLink>
                       )}
                     </>
                   ) : (
                     <span className="flex items-center gap-1.5 text-xs text-muted">
-                      <Lock aria-hidden className="size-3.5" /> Tracks not readable (not your playlist)
+                      <Lock aria-hidden className="size-3.5" /> Faixas não legíveis (playlist de outra pessoa)
                     </span>
                   )}
                   {playlist.url && (
-                    <a href={playlist.url} target="_blank" rel="noreferrer" className="ml-auto text-muted hover:text-foreground" aria-label={`Open ${playlist.name} on ${PLATFORM_INFO[active].name}`}>
+                    <a href={playlist.url} target="_blank" rel="noreferrer" className="ml-auto text-muted hover:text-foreground" aria-label={`Abrir ${playlist.name} no ${PLATFORM_INFO[active].name}`}>
                       <ExternalLink aria-hidden className="size-4" />
                     </a>
                   )}

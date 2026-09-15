@@ -8,5 +8,5 @@ export function parsePlatform(value: string | null | undefined): Platform {
     const fromSlug = platformFromSlug(value);
     if (fromSlug) return fromSlug;
   }
-  throw new AppError({ code: "VALIDATION", userMessage: "Unknown platform." });
+  throw new AppError({ code: "VALIDATION", userMessage: "Plataforma desconhecida." });
 }

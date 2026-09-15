@@ -4,14 +4,14 @@ import { cn } from "@/lib/cn";
 import { Badge, type BadgeTone } from "../ui/badge";
 
 const STATUS: Record<MigrationItemStatusDto, { label: string; icon: typeof CircleCheck; className: string }> = {
-  PENDING: { label: "Waiting", icon: CircleDashed, className: "text-muted" },
-  MATCHED: { label: "Adding", icon: LoaderCircle, className: "text-accent animate-spin" },
-  ADDED: { label: "Added", icon: CircleCheck, className: "text-success" },
-  ALREADY_PRESENT: { label: "Already in playlist", icon: CircleCheck, className: "text-muted" },
-  NEEDS_REVIEW: { label: "Needs review", icon: TriangleAlert, className: "text-warning" },
-  NOT_FOUND: { label: "Not found", icon: CircleX, className: "text-danger" },
-  SKIPPED: { label: "Skipped", icon: SkipForward, className: "text-muted" },
-  FAILED: { label: "Failed", icon: CircleAlert, className: "text-danger" },
+  PENDING: { label: "Aguardando", icon: CircleDashed, className: "text-muted" },
+  MATCHED: { label: "Adicionando", icon: LoaderCircle, className: "text-accent animate-spin" },
+  ADDED: { label: "Adicionada", icon: CircleCheck, className: "text-success" },
+  ALREADY_PRESENT: { label: "Já estava na playlist", icon: CircleCheck, className: "text-muted" },
+  NEEDS_REVIEW: { label: "Precisa de revisão", icon: TriangleAlert, className: "text-warning" },
+  NOT_FOUND: { label: "Não encontrada", icon: CircleX, className: "text-danger" },
+  SKIPPED: { label: "Ignorada", icon: SkipForward, className: "text-muted" },
+  FAILED: { label: "Falhou", icon: CircleAlert, className: "text-danger" },
 };
 
 export function TrackStatusIcon({ status }: { status: MigrationItemStatusDto }) {
@@ -33,31 +33,31 @@ const CONFIDENCE_TONE: Record<MatchConfidenceDto, BadgeTone> = {
 export function ScoreBadge({ score }: { score: number }) {
   const confidence: MatchConfidenceDto = score >= 90 ? "HIGH" : score >= 75 ? "PROBABLE" : score >= 50 ? "UNCERTAIN" : "LOW";
   return (
-    <Badge tone={CONFIDENCE_TONE[confidence]} className="tabular-nums" title="Match score (0–100)">
+    <Badge tone={CONFIDENCE_TONE[confidence]} className="tabular-nums" title="Pontuação da correspondência (0–100)">
       {score}
     </Badge>
   );
 }
 
 const VERSION_LABELS: Record<string, string> = {
-  live: "Live",
-  remix: "Remix",
-  acoustic: "Acoustic",
-  instrumental: "Instrumental",
-  karaoke: "Karaoke",
-  cover: "Cover",
-  sped_up: "Sped up",
-  slowed: "Slowed",
-  nightcore: "Nightcore",
-  "8d": "8D audio",
-  demo: "Demo",
-  remaster: "Remaster",
-  radio_edit: "Radio edit",
-  extended: "Extended",
+  live: "ao vivo",
+  remix: "remix",
+  acoustic: "acústica",
+  instrumental: "instrumental",
+  karaoke: "karaokê",
+  cover: "cover",
+  sped_up: "acelerada",
+  slowed: "desacelerada",
+  nightcore: "nightcore",
+  "8d": "em áudio 8D",
+  demo: "demo",
+  remaster: "remasterizada",
+  radio_edit: "para rádio",
+  extended: "estendida",
 };
 
-/** "+live" → "Live version"; "-acoustic" → "Not acoustic". */
+/** "+live" → "Versão ao vivo"; "-acoustic" → "Não é a versão acústica". */
 export function versionDiffLabel(diff: string): string {
   const tag = VERSION_LABELS[diff.slice(1)] ?? diff.slice(1);
-  return diff.startsWith("+") ? `${tag} version` : `Not ${tag.toLowerCase()}`;
+  return diff.startsWith("+") ? `Versão ${tag}` : `Não é a versão ${tag}`;
 }

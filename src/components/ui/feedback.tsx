@@ -2,7 +2,7 @@ import { CircleAlert, CircleCheck, Info, LoaderCircle, TriangleAlert, type Lucid
 import type { ReactNode } from "react";
 import { cn } from "@/lib/cn";
 
-export function Spinner({ className, label = "Loading" }: { className?: string; label?: string }) {
+export function Spinner({ className, label = "Carregando" }: { className?: string; label?: string }) {
   return <LoaderCircle role="status" aria-label={label} className={cn("size-4 animate-spin text-muted", className)} />;
 }
 

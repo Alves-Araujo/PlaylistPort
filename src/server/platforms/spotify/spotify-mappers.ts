@@ -104,8 +104,8 @@ export const classifySpotifyError: ErrorClassifier = (status, body, headers) => 
       ...base,
       code: "FORBIDDEN",
       userMessage: notRegistered
-        ? "This Spotify account isn't allowed to use this app yet. In Development Mode the app owner must add it in the Spotify Developer Dashboard (max 5 users)."
-        : "Spotify doesn't allow access to this resource. Only playlists you own or collaborate on can be read or changed.",
+        ? "Esta conta do Spotify ainda não tem permissão para usar o app. No modo de desenvolvimento, o dono do app precisa adicioná-la no Spotify Developer Dashboard (máximo de 5 usuários)."
+        : "O Spotify não permite acesso a este recurso. Só é possível ler ou alterar playlists que você criou ou em que colabora.",
     });
   }
   if (status === 404) return new PlatformError({ ...base, code: "NOT_FOUND" });

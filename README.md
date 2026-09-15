@@ -1,6 +1,6 @@
-# TuneBridge
+# PlaylistPort
 
-**Your playlists. Anywhere.** Migre e sincronize playlists entre serviços de música.
+**Suas playlists. Em qualquer lugar.** Migre e sincronize playlists entre serviços de música. Interface em português do Brasil.
 
 A V1 conecta **Spotify** e **YouTube Music** (via YouTube Data API): migração manual nas duas direções, matching inteligente com revisão manual e sincronização bidirecional por polling. A arquitetura está pronta para Apple Music, Deezer, Tidal e Amazon Music.
 
@@ -71,7 +71,7 @@ docker compose up -d             # Postgres em 127.0.0.1:5432 (+ banco tunebridg
 npm run db:migrate               # aplica as migrations
 npm run dev                      # web em http://127.0.0.1:3000 + worker
 ```
-Abra **http://127.0.0.1:3000/login** e clique em **Try the sandbox**. O sandbox cria um usuário com contas simuladas de Spotify e YouTube, preenchidas com um catálogo **fictício**. Ele exercita todos os casos de matching (confiável, provável, revisão, não encontrado), além de migração, sync, pausa e simulação de mudanças. Nenhuma API externa é chamada, e o sandbox é desativado automaticamente com `NODE_ENV=production`.
+Abra **http://127.0.0.1:3000/login** e clique em **Testar no sandbox**. O sandbox cria um usuário com contas simuladas de Spotify e YouTube, preenchidas com um catálogo **fictício**. Ele exercita todos os casos de matching (confiável, provável, revisão, não encontrado), além de migração, sync, pausa e simulação de mudanças. Nenhuma API externa é chamada, e o sandbox é desativado automaticamente com `NODE_ENV=production`.
 
 > Sem Docker: aponte `DATABASE_URL` para qualquer Postgres acessível.
 
@@ -110,7 +110,7 @@ Todas estão documentadas em [`.env.example`](.env.example).
 3. Copie *Client ID* e *Client secret* para `SPOTIFY_CLIENT_ID` e `SPOTIFY_CLIENT_SECRET`.
 4. Em **User Management**, adicione nome e e-mail de cada conta que vai usar o app (**máximo 5** em Development Mode).
 5. Escopos solicitados: `playlist-read-private playlist-read-collaborative playlist-modify-public playlist-modify-private`.
-6. O Spotify não oferece endpoint de revogação. Ao desconectar, o TuneBridge apaga os tokens e mostra o link <https://www.spotify.com/account/apps/>.
+6. O Spotify não oferece endpoint de revogação. Ao desconectar, o PlaylistPort apaga os tokens e mostra o link <https://www.spotify.com/account/apps/>.
 
 ## Configurar Google / YouTube OAuth
 1. Em <https://console.cloud.google.com>, crie um projeto.
@@ -185,7 +185,7 @@ Checklist de produção:
 ## Limitações conhecidas das APIs
 Resumo. A análise completa, com trechos e fontes, está em [docs/API_FEASIBILITY.md](docs/API_FEASIBILITY.md).
 
-| Limitação | Impacto | Como o TuneBridge lida |
+| Limitação | Impacto | Como o PlaylistPort lida |
 |---|---|---|
 | **Spotify Development Mode:** 5 usuários, dono Premium; Extended Quota só para empresas com 250k MAU | Não viabiliza SaaS público sem acordo comercial | Self-hosted ou uso pessoal; documentado |
 | **Spotify:** itens só de playlists próprias ou colaborativas | Não migra playlists seguidas ou editoriais | UI marca como "não legível" |

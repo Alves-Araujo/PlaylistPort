@@ -8,7 +8,7 @@ import { formatDateHeading } from "@/lib/format";
 import { requireUser } from "@/server/auth/session";
 import { listMigrations } from "@/server/services/migration-service";
 
-export const metadata: Metadata = { title: "History" };
+export const metadata: Metadata = { title: "Histórico" };
 
 export default async function HistoryPage() {
   const user = await requireUser();
@@ -22,13 +22,13 @@ export default async function HistoryPage() {
 
   return (
     <div className="space-y-8">
-      <PageHeader title="History" description="Every migration you've run, newest first." />
+      <PageHeader title="Histórico" description="Todas as migrações que você executou, das mais recentes para as mais antigas." />
       {migrations.length === 0 ? (
         <EmptyState
           icon={Clock}
-          title="Nothing here yet"
-          description="Completed and in-progress migrations will be listed here."
-          action={<ButtonLink href="/migrate">Start a migration</ButtonLink>}
+          title="Nada por aqui ainda"
+          description="Migrações concluídas e em andamento aparecerão aqui."
+          action={<ButtonLink href="/migrate">Iniciar uma migração</ButtonLink>}
         />
       ) : (
         <div className="space-y-8">

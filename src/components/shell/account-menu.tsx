@@ -9,7 +9,7 @@ import { Popover } from "../ui/popover";
 export function AccountMenu({ user }: { user: SessionUserDto }) {
   return (
     <Popover
-      label="Account menu"
+      label="Menu da conta"
       triggerClassName="ml-1 rounded-full transition-opacity hover:opacity-80"
       trigger={<Avatar name={user.name} src={user.avatarUrl} />}
       panelClassName="w-64"
@@ -22,14 +22,14 @@ export function AccountMenu({ user }: { user: SessionUserDto }) {
           </div>
           <div className="my-1 h-px bg-border" />
           <Link href="/settings" onClick={close} className="flex items-center gap-2 rounded-lg px-2.5 py-2 text-sm hover:bg-surface-2">
-            <Settings aria-hidden className="size-4 text-muted" /> Settings
+            <Settings aria-hidden className="size-4 text-muted" /> Configurações
           </Link>
           <Link href="/connections" onClick={close} className="flex items-center gap-2 rounded-lg px-2.5 py-2 text-sm hover:bg-surface-2">
-            <Plug aria-hidden className="size-4 text-muted" /> Connections
+            <Plug aria-hidden className="size-4 text-muted" /> Conexões
           </Link>
           <form action="/api/auth/logout" method="post">
             <button type="submit" className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-sm hover:bg-surface-2">
-              <LogOut aria-hidden className="size-4 text-muted" /> Sign out
+              <LogOut aria-hidden className="size-4 text-muted" /> {user.isSandbox ? "Sair do sandbox" : "Sair"}
             </button>
           </form>
         </div>

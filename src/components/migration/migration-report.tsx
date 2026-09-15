@@ -11,11 +11,11 @@ import { ScoreBadge, TrackStatusIcon, trackStatusLabel } from "./track-status";
 type Filter = "all" | "review" | "missing" | "added" | "failed";
 
 const FILTERS: Array<{ id: Filter; label: string; statuses: MigrationItemStatusDto[] | null }> = [
-  { id: "all", label: "All", statuses: null },
-  { id: "review", label: "Needs review", statuses: ["NEEDS_REVIEW"] },
-  { id: "missing", label: "Not found", statuses: ["NOT_FOUND"] },
-  { id: "added", label: "Added", statuses: ["ADDED", "ALREADY_PRESENT"] },
-  { id: "failed", label: "Failed", statuses: ["FAILED", "SKIPPED"] },
+  { id: "all", label: "Todas", statuses: null },
+  { id: "review", label: "Precisam de revisão", statuses: ["NEEDS_REVIEW"] },
+  { id: "missing", label: "Não encontradas", statuses: ["NOT_FOUND"] },
+  { id: "added", label: "Adicionadas", statuses: ["ADDED", "ALREADY_PRESENT"] },
+  { id: "failed", label: "Falhas e ignoradas", statuses: ["FAILED", "SKIPPED"] },
 ];
 
 const RESOLVABLE = new Set<MigrationItemStatusDto>(["NEEDS_REVIEW", "NOT_FOUND", "FAILED", "SKIPPED"]);
@@ -46,9 +46,9 @@ export function MigrationReport({ detail, targetPlatform, onResolved, initialFil
     <section id="report" aria-labelledby="report-heading" className="scroll-mt-20 space-y-4">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <h2 id="report-heading" className="text-sm font-semibold">
-          Tracks
+          Faixas
         </h2>
-        <div role="tablist" aria-label="Filter tracks" className="-mx-1 flex gap-1 overflow-x-auto px-1 pb-1">
+        <div role="tablist" aria-label="Filtrar faixas" className="-mx-1 flex gap-1 overflow-x-auto px-1 pb-1">
           {FILTERS.map((f) => (
             <button
               key={f.id}
@@ -68,14 +68,9 @@ export function MigrationReport({ detail, targetPlatform, onResolved, initialFil
       </div>
 
       <ul className="divide-y divide-border rounded-2xl border border-border bg-surface">
-        {visible.length === 0 && <li className="px-4 py-10 text-center text-sm text-muted">Nothing here.</li>}
+        {visible.length === 0 && <li className="px-4 py-10 text-center text-sm text-muted">Nada por aqui.</li>}
         {visible.map((item) => (
-          <TrackRow
-            key={item.id}
-            item={item}
-            open={openItem === item.id}
-            onToggle={() => setOpenItem((current) => (current === item.id ? null : item.id))}
-          >
+          <TrackRow key={item.id} item={item} open={openItem === item.id} onToggle={() => setOpenItem((current) => (current === item.id ? null : item.id))}>
             {openItem === item.id && (
               <ReviewPanel
                 jobId={detail.job.id}
@@ -107,14 +102,14 @@ function TrackRow({ item, open, onToggle, children }: { item: MigrationItemDto; 
           </p>
           <p className="truncate text-xs text-muted">
             {item.target && (item.status === "ADDED" || item.status === "ALREADY_PRESENT" || item.status === "MATCHED")
-              ? `→ ${item.target.title}${item.target.artists.length ? ` — ${item.target.artists.join(", ")}` : ""}${item.matchMethod === "USER" ? " · chosen by you" : ""}`
-              : item.errorMessage ?? trackStatusLabel(item.status)}
+              ? `→ ${item.target.title}${item.target.artists.length ? ` — ${item.target.artists.join(", ")}` : ""}${item.matchMethod === "USER" ? " · escolhida por você" : ""}`
+              : (item.errorMessage ?? trackStatusLabel(item.status))}
           </p>
         </div>
         {item.matchScore !== null && item.status !== "NOT_FOUND" && <ScoreBadge score={item.matchScore} />}
         {resolvable && (
           <Button size="sm" variant={item.status === "NEEDS_REVIEW" ? "outline" : "ghost"} onClick={onToggle} aria-expanded={open}>
-            {open ? "Close" : item.status === "NEEDS_REVIEW" ? "Review" : "Find"}
+            {open ? "Fechar" : item.status === "NEEDS_REVIEW" ? "Revisar" : "Buscar"}
           </Button>
         )}
       </div>

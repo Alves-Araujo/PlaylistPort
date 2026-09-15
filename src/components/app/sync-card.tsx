@@ -9,9 +9,9 @@ import { RelativeTime } from "./relative-time";
 import { SyncStatusBadge } from "./status-badges";
 
 export function DirectionIcon({ direction, className = "size-3.5" }: { direction: SyncDirectionDto; className?: string }) {
-  if (direction === "A_TO_B") return <ArrowRight aria-label="one-way" className={className} />;
-  if (direction === "B_TO_A") return <ArrowLeft aria-label="one-way" className={className} />;
-  return <ArrowLeftRight aria-label="two-way" className={className} />;
+  if (direction === "A_TO_B") return <ArrowRight aria-label="sentido único" className={className} />;
+  if (direction === "B_TO_A") return <ArrowLeft aria-label="sentido único" className={className} />;
+  return <ArrowLeftRight aria-label="duas vias" className={className} />;
 }
 
 export function SyncCard({ sync }: { sync: SyncSummaryDto }) {
@@ -32,13 +32,13 @@ export function SyncCard({ sync }: { sync: SyncSummaryDto }) {
       </div>
       <dl className="mt-5 grid grid-cols-2 gap-3 text-sm">
         <div>
-          <dt className="text-xs text-muted">Last sync</dt>
+          <dt className="text-xs text-muted">Última sincronização</dt>
           <dd className="mt-0.5 font-medium">
-            <RelativeTime date={sync.lastSyncedAt} fallback="Not yet" />
+            <RelativeTime date={sync.lastSyncedAt} fallback="Ainda não" />
           </dd>
         </div>
         <div>
-          <dt className="text-xs text-muted">Tracks in sync</dt>
+          <dt className="text-xs text-muted">Faixas sincronizadas</dt>
           <dd className="mt-0.5 font-medium tabular-nums">{sync.linkedTracks}</dd>
         </div>
       </dl>
@@ -46,7 +46,7 @@ export function SyncCard({ sync }: { sync: SyncSummaryDto }) {
       <div className="mt-5 flex items-center justify-between gap-3 border-t border-border pt-4">
         <span className="text-xs text-muted">{formatInterval(sync.intervalMinutes)}</span>
         <ButtonLink href={`/syncs/${sync.id}`} variant="outline" size="sm">
-          Manage
+          Gerenciar
         </ButtonLink>
       </div>
     </Card>

@@ -104,7 +104,7 @@ export const classifyYouTubeError: ErrorClassifier = (status, body, headers) => 
       return new PlatformError({
         ...base,
         code: "FORBIDDEN",
-        userMessage: "Your Google account needs a YouTube channel before playlists can be created.",
+        userMessage: "Sua conta Google precisa de um canal do YouTube para criar playlists.",
       });
     }
     return new PlatformError({ ...base, code: "FORBIDDEN" });

@@ -34,7 +34,7 @@ export async function beginOAuth(platform: Platform, returnTo: string | null): P
   if (!provider?.isConfigured()) {
     throw new AppError({
       code: "UNSUPPORTED",
-      userMessage: `${PLATFORM_INFO[platform].name} isn't configured on this server. See README → OAuth setup.`,
+      userMessage: `O ${PLATFORM_INFO[platform].name} ainda não está configurado neste servidor. Veja o README → Configurar OAuth.`,
     });
   }
   const state = randomToken(24);
@@ -63,10 +63,10 @@ export async function completeOAuth(
   if (params.error) {
     throw new AppError({
       code: "FORBIDDEN",
-      userMessage: params.error === "access_denied" ? "Authorization was cancelled." : "The platform returned an authorization error.",
+      userMessage: params.error === "access_denied" ? "A autorização foi cancelada." : "A plataforma retornou um erro de autorização.",
     });
   }
-  const expired = new AppError({ code: "VALIDATION", userMessage: "The authorization request expired or is invalid. Please try again." });
+  const expired = new AppError({ code: "VALIDATION", userMessage: "A solicitação de autorização expirou ou é inválida. Tente novamente." });
   if (!rawState || !params.code || !params.state) throw expired;
 
   let payload: z.infer<typeof statePayloadSchema>;

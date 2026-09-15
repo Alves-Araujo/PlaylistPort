@@ -2,19 +2,19 @@ import type { MigrationStatusDto, SyncStatusDto } from "@/lib/api-types";
 import { Badge, type BadgeTone } from "../ui/badge";
 
 const MIGRATION: Record<MigrationStatusDto, { label: string; tone: BadgeTone }> = {
-  QUEUED: { label: "Queued", tone: "neutral" },
-  RUNNING: { label: "In progress", tone: "accent" },
-  WAITING_QUOTA: { label: "Paused · quota", tone: "warning" },
-  COMPLETED: { label: "Completed", tone: "success" },
-  FAILED: { label: "Failed", tone: "danger" },
-  CANCELLED: { label: "Cancelled", tone: "neutral" },
+  QUEUED: { label: "Na fila", tone: "neutral" },
+  RUNNING: { label: "Em andamento", tone: "accent" },
+  WAITING_QUOTA: { label: "Pausada · cota", tone: "warning" },
+  COMPLETED: { label: "Concluída", tone: "success" },
+  FAILED: { label: "Falhou", tone: "danger" },
+  CANCELLED: { label: "Cancelada", tone: "neutral" },
 };
 
 export function MigrationStatusBadge({ status, needsReview = 0 }: { status: MigrationStatusDto; needsReview?: number }) {
   if (status === "COMPLETED" && needsReview > 0) {
     return (
       <Badge tone="warning" dot>
-        Needs review
+        Precisa de revisão
       </Badge>
     );
   }
@@ -27,9 +27,9 @@ export function MigrationStatusBadge({ status, needsReview = 0 }: { status: Migr
 }
 
 const SYNC: Record<SyncStatusDto, { label: string; tone: BadgeTone }> = {
-  ACTIVE: { label: "Active", tone: "success" },
-  PAUSED: { label: "Paused", tone: "neutral" },
-  ERROR: { label: "Needs attention", tone: "danger" },
+  ACTIVE: { label: "Ativa", tone: "success" },
+  PAUSED: { label: "Pausada", tone: "neutral" },
+  ERROR: { label: "Requer atenção", tone: "danger" },
 };
 
 export function SyncStatusBadge({ status }: { status: SyncStatusDto }) {

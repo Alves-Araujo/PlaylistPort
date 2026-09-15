@@ -33,14 +33,14 @@ export const PLATFORM_INFO: Record<Platform, PlatformInfo> = {
     name: "Spotify",
     slug: "spotify",
     available: true,
-    description: "Read and write playlists you own or collaborate on.",
+    description: "Leia e edite playlists que você criou ou em que colabora.",
   },
   YOUTUBE: {
     id: "YOUTUBE",
     name: "YouTube Music",
     slug: "youtube",
     available: true,
-    description: "YouTube playlists, which also appear in your YouTube Music library.",
+    description: "Playlists do YouTube, que também aparecem na sua biblioteca do YouTube Music.",
   },
   APPLE_MUSIC: {
     id: "APPLE_MUSIC",
@@ -48,7 +48,7 @@ export const PLATFORM_INFO: Record<Platform, PlatformInfo> = {
     slug: "apple-music",
     available: false,
     roadmap: "V4",
-    description: "Planned integration.",
+    description: "Integração planejada.",
   },
   DEEZER: {
     id: "DEEZER",
@@ -56,7 +56,7 @@ export const PLATFORM_INFO: Record<Platform, PlatformInfo> = {
     slug: "deezer",
     available: false,
     roadmap: "V5",
-    description: "Planned integration.",
+    description: "Integração planejada.",
   },
   TIDAL: {
     id: "TIDAL",
@@ -64,7 +64,7 @@ export const PLATFORM_INFO: Record<Platform, PlatformInfo> = {
     slug: "tidal",
     available: false,
     roadmap: "V6",
-    description: "Planned integration.",
+    description: "Integração planejada.",
   },
   AMAZON_MUSIC: {
     id: "AMAZON_MUSIC",
@@ -72,7 +72,7 @@ export const PLATFORM_INFO: Record<Platform, PlatformInfo> = {
     slug: "amazon-music",
     available: false,
     roadmap: "V7",
-    description: "Planned integration.",
+    description: "Integração planejada.",
   },
 };
 

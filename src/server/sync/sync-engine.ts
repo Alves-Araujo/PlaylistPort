@@ -218,7 +218,7 @@ export class SyncEngine {
     const { store } = this.deps;
     let entry = ctx.ledger.get(entryId);
     if (!entry) return;
-    const label = formatTrackLabel(sideOf(entry, side).track ?? { title: "Unknown track", artists: [] });
+    const label = formatTrackLabel(sideOf(entry, side).track ?? { title: "Faixa desconhecida", artists: [] });
     const target = otherSide(side);
 
     entry = await this.updateEntry(ctx, entry.id, sidePatch(side, { present: false }));
@@ -393,7 +393,7 @@ export class SyncEngine {
         await this.updateEntry(ctx, entry.id, { state: "UNMATCHED", nextMatchAttemptAt: null, matchScore: result.best.score });
         await store.recordEvent({
           syncId: ctx.sync.id, runId: ctx.runId, type: "UNMATCHED", actor: "SYSTEM", status: "SKIPPED", side: to,
-          syncItemId: entry.id, trackLabel: label, detail: { reason: "Counterpart already linked to another track." },
+          syncItemId: entry.id, trackLabel: label, detail: { reason: "A correspondente já está vinculada a outra faixa." },
         });
         ctx.counters.unmatched++;
       } else {

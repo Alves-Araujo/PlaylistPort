@@ -45,8 +45,8 @@ async function notifySyncError(prisma: PrismaClient, syncId: string): Promise<vo
     data: {
       userId: sync.userId,
       type: "SYNC_ERROR",
-      title: "Sync needs attention",
-      body: `“${sync.name}” (${platformName(sync.platformA)} ↔ ${platformName(sync.platformB)}): ${sync.lastError ?? "an error occurred."}`,
+      title: "A sincronização precisa de atenção",
+      body: `“${sync.name}” (${platformName(sync.platformA)} ↔ ${platformName(sync.platformB)}): ${sync.lastError ?? "ocorreu um erro."}`,
       href: `/syncs/${sync.id}`,
     },
   });

@@ -13,6 +13,8 @@ import { ConfirmDialog } from "../ui/dialog";
 import { Field, FieldHint, Input, Label } from "../ui/form";
 import { Switch } from "../ui/switch";
 
+const DELETE_CONFIRMATION = "EXCLUIR";
+
 interface SettingsFormProps {
   user: SessionUserDto;
   ai: { providerConfigured: boolean; providerName: string; policies: Record<Platform, { allowed: boolean; reason: string }> };
@@ -20,9 +22,9 @@ interface SettingsFormProps {
 }
 
 function band(score: number): string {
-  if (score >= 90) return "Only very reliable matches are added automatically.";
-  if (score >= 75) return "Very reliable and probable matches are added automatically.";
-  return "Uncertain matches are added too — expect more alternatives to double-check.";
+  if (score >= 90) return "Só correspondências muito confiáveis são adicionadas automaticamente.";
+  if (score >= 75) return "Correspondências muito confiáveis e prováveis são adicionadas automaticamente.";
+  return "Correspondências incertas também são adicionadas — espere mais alternativas para conferir.";
 }
 
 export function SettingsForm({ user, ai, retentionDays }: SettingsFormProps) {
@@ -41,10 +43,10 @@ export function SettingsForm({ user, ai, retentionDays }: SettingsFormProps) {
     setStatus(null);
     try {
       await apiFetch("/api/settings", { method: "PATCH", json: body });
-      setStatus({ section, text: "Saved" });
+      setStatus({ section, text: "Salvo" });
       router.refresh();
     } catch (caught) {
-      setStatus({ section, text: caught instanceof ApiClientError ? caught.message : "Couldn't save.", error: true });
+      setStatus({ section, text: caught instanceof ApiClientError ? caught.message : "Não foi possível salvar.", error: true });
     } finally {
       setSaving(null);
     }
@@ -72,26 +74,26 @@ export function SettingsForm({ user, ai, retentionDays }: SettingsFormProps) {
     <div className="space-y-6">
       <Card>
         <CardHeader>
-          <CardTitle>Profile</CardTitle>
+          <CardTitle>Perfil</CardTitle>
         </CardHeader>
         <CardContent>
           <Field className="max-w-sm">
-            <Label htmlFor="name">Display name</Label>
+            <Label htmlFor="name">Nome de exibição</Label>
             <Input id="name" value={name} onChange={(e) => setName(e.target.value)} maxLength={80} />
           </Field>
         </CardContent>
         <CardFooter className="justify-end">
           {renderStatus("profile")}
           <Button size="sm" onClick={() => save("profile", { name })} disabled={saving === "profile" || !name.trim()}>
-            Save
+            Salvar
           </Button>
         </CardFooter>
       </Card>
 
       <Card>
         <CardHeader>
-          <CardTitle>Appearance</CardTitle>
-          <CardDescription>Choose a theme or follow your system.</CardDescription>
+          <CardTitle>Aparência</CardTitle>
+          <CardDescription>Escolha um tema ou siga o do sistema.</CardDescription>
         </CardHeader>
         <CardContent>
           <ThemeSelector />
@@ -100,12 +102,12 @@ export function SettingsForm({ user, ai, retentionDays }: SettingsFormProps) {
 
       <Card>
         <CardHeader>
-          <CardTitle>Matching</CardTitle>
-          <CardDescription>How confident a match must be before a track is added without asking you.</CardDescription>
+          <CardTitle>Correspondência de faixas</CardTitle>
+          <CardDescription>Quão confiável uma correspondência precisa ser para a faixa ser adicionada sem perguntar a você.</CardDescription>
         </CardHeader>
         <CardContent className="space-y-3">
           <div className="flex items-center justify-between">
-            <Label htmlFor="threshold">Auto-accept threshold</Label>
+            <Label htmlFor="threshold">Limite de aceitação automática</Label>
             <span className="font-mono text-sm tabular-nums">{threshold}</span>
           </div>
           <input
@@ -119,34 +121,32 @@ export function SettingsForm({ user, ai, retentionDays }: SettingsFormProps) {
             className="w-full accent-[var(--accent)]"
             aria-describedby="threshold-hint"
           />
-          <FieldHint id="threshold-hint">
-            {band(threshold)} Matches below 50 are never selected automatically.
-          </FieldHint>
+          <FieldHint id="threshold-hint">{band(threshold)} Correspondências abaixo de 50 nunca são escolhidas automaticamente.</FieldHint>
         </CardContent>
         <CardFooter className="justify-end">
           {renderStatus("matching")}
           <Button size="sm" onClick={() => save("matching", { autoAcceptThreshold: threshold })} disabled={saving === "matching"}>
-            Save
+            Salvar
           </Button>
         </CardFooter>
       </Card>
 
       <Card>
         <CardHeader>
-          <CardTitle>AI assistance</CardTitle>
+          <CardTitle>Assistência de IA</CardTitle>
           <CardDescription>
-            Optional tie-breaker for near-identical candidates. Only title, artists, album and duration are sent — never ids, links or personal data.
+            Desempate opcional para candidatas quase idênticas. Só são enviados título, artistas, álbum e duração — nunca ids, links ou dados pessoais.
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-5">
           <div className="flex items-center justify-between gap-4">
             <div>
-              <Label htmlFor="ai">Use AI when matches are ambiguous</Label>
-              {!ai.providerConfigured && <FieldHint className="mt-1">No AI provider is configured on this server (AI_PROVIDER).</FieldHint>}
+              <Label htmlFor="ai">Usar IA quando a correspondência for ambígua</Label>
+              {!ai.providerConfigured && <FieldHint className="mt-1">Nenhum provedor de IA está configurado neste servidor (AI_PROVIDER).</FieldHint>}
             </div>
             <Switch
               id="ai"
-              label="Use AI when matches are ambiguous"
+              label="Usar IA quando a correspondência for ambígua"
               checked={aiEnabled}
               disabled={!ai.providerConfigured || saving === "ai"}
               onCheckedChange={(value) => {
@@ -156,7 +156,7 @@ export function SettingsForm({ user, ai, retentionDays }: SettingsFormProps) {
             />
           </div>
           <div className="rounded-xl border border-border">
-            <p className="border-b border-border px-4 py-2.5 text-xs font-medium text-muted">Platform data policies</p>
+            <p className="border-b border-border px-4 py-2.5 text-xs font-medium text-muted">Políticas de dados das plataformas</p>
             <ul className="divide-y divide-border">
               {(Object.keys(ai.policies) as Platform[])
                 .filter((p) => PLATFORM_INFO[p].available)
@@ -165,9 +165,9 @@ export function SettingsForm({ user, ai, retentionDays }: SettingsFormProps) {
                   return (
                     <li key={platform} className="flex gap-3 px-4 py-3 text-sm">
                       {policy.allowed ? (
-                        <CircleCheck aria-label="Allowed" className="mt-0.5 size-4 shrink-0 text-success" />
+                        <CircleCheck aria-label="Permitido" className="mt-0.5 size-4 shrink-0 text-success" />
                       ) : (
-                        <CircleX aria-label="Not allowed" className="mt-0.5 size-4 shrink-0 text-danger" />
+                        <CircleX aria-label="Não permitido" className="mt-0.5 size-4 shrink-0 text-danger" />
                       )}
                       <div>
                         <p className="font-medium">{PLATFORM_INFO[platform].name}</p>
@@ -184,15 +184,15 @@ export function SettingsForm({ user, ai, retentionDays }: SettingsFormProps) {
 
       <Card className="border-danger/30">
         <CardHeader>
-          <CardTitle>Data &amp; privacy</CardTitle>
+          <CardTitle>Dados e privacidade</CardTitle>
           <CardDescription>
-            Data obtained from YouTube is kept for at most {retentionDays} days. Disconnecting a platform deletes its data.
+            Dados obtidos do YouTube são mantidos por no máximo {retentionDays} dias. Desconectar uma plataforma apaga os dados dela.
           </CardDescription>
         </CardHeader>
         <CardFooter className="justify-between">
-          <p className="text-sm text-muted">Delete your account and everything associated with it.</p>
+          <p className="text-sm text-muted">Exclua sua conta e tudo o que está associado a ela.</p>
           <Button variant="danger" size="sm" onClick={() => setDeleteOpen(true)}>
-            Delete account
+            Excluir conta
           </Button>
         </CardFooter>
       </Card>
@@ -200,15 +200,15 @@ export function SettingsForm({ user, ai, retentionDays }: SettingsFormProps) {
       <ConfirmDialog
         open={deleteOpen}
         onOpenChange={setDeleteOpen}
-        title="Delete your account?"
-        description="All connections are revoked and all migrations, syncs and settings are permanently deleted. Your playlists on the platforms are not touched."
-        confirmLabel={deleting ? "Deleting…" : "Delete account"}
+        title="Excluir sua conta?"
+        description="Todas as conexões são revogadas e todas as migrações, sincronizações e configurações são apagadas permanentemente. Suas playlists nas plataformas não são alteradas."
+        confirmLabel={deleting ? "Excluindo…" : "Excluir conta"}
         busy={deleting}
-        confirmDisabled={confirmText !== "DELETE"}
+        confirmDisabled={confirmText !== DELETE_CONFIRMATION}
         onConfirm={deleteAccount}
       >
         <Field className="pt-3">
-          <Label htmlFor="confirm-delete">Type DELETE to confirm</Label>
+          <Label htmlFor="confirm-delete">Digite {DELETE_CONFIRMATION} para confirmar</Label>
           <Input id="confirm-delete" value={confirmText} onChange={(e) => setConfirmText(e.target.value)} autoComplete="off" />
         </Field>
       </ConfirmDialog>
