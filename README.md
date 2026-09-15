@@ -1,86 +1,173 @@
-# PlaylistPort
+<p align="center">
+  <img src="./assets/banner.svg" width="100%" alt="PlaylistPort" />
+</p>
 
-**Suas playlists. Em qualquer lugar.** Migre e sincronize playlists entre serviços de música. Interface em português do Brasil.
+<p align="center">
+  <img src="https://img.shields.io/badge/TypeScript-0D1117?style=for-the-badge&logo=typescript&logoColor=3178C6" alt="TypeScript" />
+  <img src="https://img.shields.io/badge/Next.js-0D1117?style=for-the-badge&logo=nextdotjs&logoColor=white" alt="Next.js" />
+  <img src="https://img.shields.io/badge/React-0D1117?style=for-the-badge&logo=react&logoColor=61DAFB" alt="React" />
+  <img src="https://img.shields.io/badge/PostgreSQL-0D1117?style=for-the-badge&logo=postgresql&logoColor=4169E1" alt="PostgreSQL" />
+  <img src="https://img.shields.io/badge/Prisma-0D1117?style=for-the-badge&logo=prisma&logoColor=white" alt="Prisma" />
+</p>
 
-A V1 conecta **Spotify** e **YouTube Music** (via YouTube Data API): migração manual nas duas direções, matching inteligente com revisão manual e sincronização bidirecional por polling. A arquitetura está pronta para Apple Music, Deezer, Tidal e Amazon Music.
+<p align="center">
+  <a href="#como-rodar">
+    <img src="https://img.shields.io/badge/%E2%86%92_Como_rodar-ff3ee0?style=for-the-badge&labelColor=0D1117" alt="Como rodar" />
+  </a>
+</p>
 
-> O nome do produto fica em `src/lib/brand.ts`. Para renomear, basta alterar ali.
+> **Suas playlists. Em qualquer lugar.**
 
-- [Arquitetura](ARCHITECTURE.md)
-- [Viabilidade e limitações das APIs](docs/API_FEASIBILITY.md)
+Plataforma para **migrar e sincronizar playlists** entre serviços de música. A versão
+atual conecta **Spotify** e **YouTube Music**, nas duas direções, com correspondência
+inteligente de faixas, revisão manual e sincronização periódica. Interface em
+português do Brasil.
 
----
+A arquitetura já está pronta para Apple Music, Deezer, Tidal e Amazon Music.
 
-## Sumário
-- [Funcionalidades](#funcionalidades)
-- [Stack](#stack)
-- [Arquitetura em 1 minuto](#arquitetura-em-1-minuto)
-- [Requisitos](#requisitos)
-- [Instalação rápida (sandbox, sem credenciais)](#instalação-rápida-sandbox-sem-credenciais)
-- [Variáveis de ambiente](#variáveis-de-ambiente)
-- [Configurar Spotify OAuth](#configurar-spotify-oauth)
-- [Configurar Google / YouTube OAuth](#configurar-google--youtube-oauth)
-- [Executar localmente](#executar-localmente)
-- [Testes](#testes)
-- [Build e deploy](#build-e-deploy)
-- [Limitações conhecidas das APIs](#limitações-conhecidas-das-apis)
-- [Estrutura de pastas](#estrutura-de-pastas)
-- [Roadmap](#roadmap)
+## O que ele faz
 
-## Funcionalidades
-- Landing page, login via OAuth (sem senha) e modo sandbox para desenvolvimento.
-- Dashboard com plataformas conectadas, migrações recentes, syncs ativos e uso da cota do YouTube.
-- **Migração** em 5 passos (origem → playlist → destino → nova ou existente → revisão), executada em background com progresso ao vivo. Continua mesmo se a página for fechada.
-- **Matching** por cache, ISRC, título, artista, álbum, duração e detecção de versões (live, remix, cover…), com score de 0 a 100. Revisão manual: escolher candidato, pular ou colar um link. Ou, ao iniciar, escolher **aceitar automaticamente a primeira opção** (as divergências já entram na ordem original).
-- **IA opcional** apenas para desempate, com gate por política de plataforma. Bloqueada para dados do Spotify.
-- **Sync** bidirecional ou unidirecional, com remoções opcionais, intervalo configurável, anti-loop e idempotência. Pausar, retomar, executar agora e excluir.
-- Histórico, notificações, configurações (tema, limiar de auto-aceite, IA) e exclusão de conta.
-- Tratamento de cota esgotada, rate limit, token expirado, playlist removida e falhas parciais.
-- Logs estruturados sem segredos, retenção automática de dados, dark mode, responsivo e acessível.
+| Recurso | O que faz |
+| --- | --- |
+| **🔁&nbsp;Migração** | Assistente em 5 passos: origem → playlist → destino → nova ou existente → revisão. Roda em segundo plano com progresso ao vivo e continua mesmo se você fechar a página. |
+| **🎯&nbsp;Correspondência** | Procura cada faixa por cache, ISRC, título, artista, álbum e duração, detecta versões (ao vivo, remix, cover) e dá uma nota de 0 a 100. Na dúvida, você escolhe o candidato, pula ou cola o link. |
+| **🔄&nbsp;Sincronização** | Uni ou bidirecional, com remoções opcionais e intervalo configurável. Tem proteção contra loop e operações idempotentes: rodar de novo não duplica nada. |
+| **📊&nbsp;Cota do YouTube** | O painel mostra quanto da cota diária já foi usado. Quando ela acaba, a migração pausa e retoma sozinha no dia seguinte. |
+| **🧪&nbsp;Sandbox** | Contas simuladas de Spotify e YouTube com um catálogo fictício, para testar o app inteiro **sem nenhuma credencial**. Desligado à força em produção. |
+| **🔐&nbsp;Segurança** | Login por OAuth, sem senha. Tokens cifrados com AES-256-GCM e logs que não registram segredos. |
 
 ## Stack
+
 | Camada | Tecnologia |
-|---|---|
-| Web | Next.js 16 (App Router), React 19, TypeScript strict, Tailwind CSS v4, lucide-react, next-themes |
+| --- | --- |
+| Web | Next.js 16 (App Router), React 19, TypeScript strict, Tailwind CSS v4 |
 | API | Route Handlers REST + camada de serviços |
-| Banco | PostgreSQL + Prisma 7 (driver adapter `pg`) |
-| Jobs | pg-boss 12 (fila sobre Postgres) em processo worker separado |
-| Validação | zod 4 |
-| Logs | pino (JSON) |
-| Testes | Vitest 4 (unitários + integração com Postgres) |
+| Banco | PostgreSQL + Prisma 7 |
+| Jobs | pg-boss 12 (fila sobre o próprio Postgres), num processo *worker* separado |
+| Validação e logs | zod 4 · pino |
+| Testes | Vitest 4 — unitários e integração com Postgres real |
 
-## Arquitetura em 1 minuto
-- **Web** (Next.js): UI e API. Só enfileira trabalho.
-- **Worker** (`npm run worker`): migrações, ciclos de sync, agendador e retenção.
-- **Adapters** (`MusicPlatformAdapter`) isolam cada plataforma. O restante do código só conhece tipos normalizados.
-- **TrackMatcher** puro e testável. **SyncEngine** usa um ledger por par de playlists e operações idempotentes para evitar loops.
-- Detalhes em [ARCHITECTURE.md](ARCHITECTURE.md).
+## Como rodar
 
-## Requisitos
-- Node.js **20.19+** (testado com Node 24)
-- PostgreSQL **14+** (Docker Compose incluso)
-- Para uso real: app no Spotify Developer Dashboard e projeto no Google Cloud (ver abaixo)
+### Pré-requisitos
 
-## Instalação rápida (sandbox, sem credenciais)
-```bash
-git clone <repo> tunebridge && cd tunebridge
-npm install                      # também roda `prisma generate`
+- **Node.js 20.19+** (testado com Node 24)
+- **PostgreSQL 14+** — via Docker ou instalado na máquina
+
+### 1. Clonar e instalar
+
+```sh
+git clone https://github.com/Alves-Araujo/PlaylistPort.git
+cd PlaylistPort
+npm install                 # também roda o prisma generate
 cp .env.example .env
-openssl rand -base64 32          # cole em TOKEN_ENCRYPTION_KEY no .env
-docker compose up -d             # Postgres em 127.0.0.1:5432 (+ banco tunebridge_test)
-npm run db:migrate               # aplica as migrations
-npm run dev                      # web em http://127.0.0.1:3000 + worker
 ```
-Abra **http://127.0.0.1:3000/login** e clique em **Testar no sandbox**. O sandbox cria um usuário com contas simuladas de Spotify e YouTube, preenchidas com um catálogo **fictício**. Ele exercita todos os casos de matching (confiável, provável, revisão, não encontrado), além de migração, sync, pausa e simulação de mudanças. Nenhuma API externa é chamada, e o sandbox é desativado automaticamente com `NODE_ENV=production`.
 
-> Sem Docker: aponte `DATABASE_URL` para qualquer Postgres acessível.
+Gere a chave de criptografia dos tokens e cole em `TOKEN_ENCRYPTION_KEY` no `.env`:
 
-## Variáveis de ambiente
-Todas estão documentadas em [`.env.example`](.env.example).
+```sh
+openssl rand -base64 32
+```
+
+### 2. Subir o banco
+
+**Opção A — Docker** (cria os bancos de desenvolvimento e de teste de uma vez):
+
+```sh
+docker compose up -d
+```
+
+**Opção B — Postgres instalado na máquina.** Crie o usuário e os dois bancos que o
+`.env.example` espera:
+
+```sh
+psql postgres -c "CREATE ROLE tunebridge WITH LOGIN PASSWORD 'tunebridge' CREATEDB;"
+createdb -O tunebridge tunebridge
+createdb -O tunebridge tunebridge_test
+```
+
+> Os nomes `tunebridge` são o nome interno do banco e ficaram assim de propósito:
+> trocá-los quebra qualquer ambiente já configurado.
+
+### 3. Aplicar as migrations e iniciar
+
+```sh
+npm run db:migrate
+npm run dev                 # web + worker juntos, com a saída prefixada
+```
+
+O `npm run dev` sobe **dois processos**: o site e o *worker*, que executa as
+migrações e as sincronizações. Sem o worker, as migrações ficam na fila e não andam.
+Se preferir separados: `npm run dev:web` e `npm run dev:worker`.
+
+## Acessar
+
+Com o `npm run dev` rodando:
+
+| Endereço | O que abre |
+| --- | --- |
+| <http://127.0.0.1:3000> | Página inicial |
+| <http://127.0.0.1:3000/login> | Entrada — clique em **Testar no sandbox** para usar sem credenciais |
+| <http://127.0.0.1:3000/api/health> | Verificação de saúde (`{"status":"ok"}`) |
+
+Use **`127.0.0.1`**, não `localhost`: o Spotify rejeita `localhost` como endereço de
+retorno do login.
+
+> **Por que não há um link público?** Em modo de desenvolvimento, o Spotify limita
+> o app a **5 usuários** cadastrados manualmente pelo dono, que precisa ser Premium,
+> e só libera acesso amplo para empresas com 250 mil usuários ativos por mês. O
+> Google impõe limite parecido enquanto o app não passa pela verificação. Por isso o
+> PlaylistPort é pensado para **uso pessoal ou self-hosted**. Os detalhes estão em
+> [docs/API_FEASIBILITY.md](docs/API_FEASIBILITY.md).
+
+## Conectar contas reais
+
+O sandbox basta para explorar o app. Para migrar playlists de verdade, é preciso
+registrar o app no Spotify e no Google e preencher as credenciais no `.env`.
+
+<details>
+<summary><b>Spotify</b></summary>
+
+1. Acesse o [Spotify Developer Dashboard](https://developer.spotify.com/dashboard) com
+   uma conta **Premium** — em Development Mode, o dono do app precisa ser Premium.
+2. **Create app**:
+   - *Redirect URI*: `http://127.0.0.1:3000/api/auth/spotify/callback`
+     (em produção, `https://SEU_DOMINIO/api/auth/spotify/callback`);
+   - *APIs used*: **Web API**.
+3. Copie *Client ID* e *Client secret* para `SPOTIFY_CLIENT_ID` e
+   `SPOTIFY_CLIENT_SECRET`.
+4. Em **User Management**, cadastre nome e e-mail de cada conta que vai usar o app
+   (**máximo 5**).
+5. O Spotify não tem endpoint de revogação: ao desconectar, o PlaylistPort apaga os
+   tokens e mostra o link <https://www.spotify.com/account/apps/>.
+
+</details>
+
+<details>
+<summary><b>Google / YouTube</b></summary>
+
+1. No [Google Cloud Console](https://console.cloud.google.com), crie um projeto.
+2. **APIs & Services → Library**: habilite a **YouTube Data API v3**.
+3. **OAuth consent screen**: tipo *External*, escopos `openid`, `email`, `profile` e
+   `https://www.googleapis.com/auth/youtube`, e cadastre as contas em **Test users**.
+4. **Credentials → OAuth client ID → Web application**, com o redirect
+   `http://127.0.0.1:3000/api/auth/youtube/callback`.
+5. Copie as credenciais para `GOOGLE_CLIENT_ID` e `GOOGLE_CLIENT_SECRET`.
+6. A conta Google precisa ter um **canal do YouTube** para criar playlists.
+
+Com o consent screen em *Testing*, o token de renovação expira em **7 dias** e o app
+pede reconexão.
+
+</details>
+
+<details>
+<summary><b>Todas as variáveis de ambiente</b></summary>
+
+Documentadas também em [`.env.example`](.env.example).
 
 | Variável | Obrigatória | Padrão | Descrição |
-|---|---|---|---|
-| `APP_URL` | sim | `http://127.0.0.1:3000` | URL pública. Base dos redirect URIs. **Não use `localhost`** (o Spotify rejeita) |
+| --- | --- | --- | --- |
+| `APP_URL` | sim | `http://127.0.0.1:3000` | URL pública, base dos redirects. **Não use `localhost`** |
 | `DATABASE_URL` | sim | — | Conexão PostgreSQL |
 | `TEST_DATABASE_URL` | não | — | Banco dos testes de integração |
 | `TOKEN_ENCRYPTION_KEY` | sim | — | 32 bytes em base64 (AES-256-GCM dos tokens) |
@@ -89,155 +176,122 @@ Todas estão documentadas em [`.env.example`](.env.example).
 | `SPOTIFY_CLIENT_ID` / `SPOTIFY_CLIENT_SECRET` | para Spotify | — | Credenciais do app Spotify |
 | `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` | para YouTube | — | Credenciais OAuth do Google |
 | `YOUTUBE_DAILY_QUOTA_UNITS` | não | `10000` | Unidades por dia do projeto |
-| `YOUTUBE_DAILY_SEARCH_CALLS` | não | `100` | Buscas por dia (bucket separado desde jun/2026) |
+| `YOUTUBE_DAILY_SEARCH_CALLS` | não | `100` | Buscas por dia |
 | `YOUTUBE_QUOTA_RESERVE_UNITS` | não | `500` | Reserva para ações interativas |
 | `YOUTUBE_SEARCH_RESERVE_CALLS` | não | `5` | Reserva de buscas interativas |
-| `SYNC_DEFAULT_INTERVAL_MINUTES` | não | `60` | Intervalo padrão de sync |
+| `SYNC_DEFAULT_INTERVAL_MINUTES` | não | `60` | Intervalo padrão de sincronização |
 | `SYNC_MIN_INTERVAL_MINUTES` | não | `15` | Intervalo mínimo permitido |
 | `SYNC_SCHEDULER_CRON` | não | `*/5 * * * *` | Frequência do agendador |
 | `WORKER_MIGRATION_CONCURRENCY` | não | `2` | Migrações simultâneas por worker |
-| `WORKER_SYNC_CONCURRENCY` | não | `2` | Syncs simultâneos por worker |
+| `WORKER_SYNC_CONCURRENCY` | não | `2` | Sincronizações simultâneas por worker |
 | `AI_PROVIDER` | não | `none` | `none` ou `openai` |
-| `OPENAI_API_KEY` / `AI_MODEL` / `AI_BASE_URL` | se IA | — | Provider compatível com Chat Completions |
-| `DATA_RETENTION_DAYS` | não | `30` | Retenção de dados do YouTube (máx. recomendado: 30) |
+| `OPENAI_API_KEY` / `AI_MODEL` / `AI_BASE_URL` | se IA | — | Provedor compatível com Chat Completions |
+| `DATA_RETENTION_DAYS` | não | `30` | Retenção de dados do YouTube |
 | `LOG_LEVEL` | não | `info` | `debug`, `info`, `warn`, `error` |
 
-## Configurar Spotify OAuth
-1. Acesse <https://developer.spotify.com/dashboard> com uma conta **Premium**. Em Development Mode, o dono do app precisa ser Premium.
-2. **Create app**:
-   - *Redirect URIs*: `http://127.0.0.1:3000/api/auth/spotify/callback`. Em produção, `https://SEU_DOMINIO/api/auth/spotify/callback`.
-   - *APIs used*: **Web API**.
-3. Copie *Client ID* e *Client secret* para `SPOTIFY_CLIENT_ID` e `SPOTIFY_CLIENT_SECRET`.
-4. Em **User Management**, adicione nome e e-mail de cada conta que vai usar o app (**máximo 5** em Development Mode).
-5. Escopos solicitados: `playlist-read-private playlist-read-collaborative playlist-modify-public playlist-modify-private`.
-6. O Spotify não oferece endpoint de revogação. Ao desconectar, o PlaylistPort apaga os tokens e mostra o link <https://www.spotify.com/account/apps/>.
+</details>
 
-## Configurar Google / YouTube OAuth
-1. Em <https://console.cloud.google.com>, crie um projeto.
-2. **APIs & Services → Library**: habilite **YouTube Data API v3**.
-3. **OAuth consent screen** (Google Auth Platform):
-   - tipo *External*; preencha nome, e-mail de suporte e domínios;
-   - escopos: `openid`, `email`, `profile`, `https://www.googleapis.com/auth/youtube`;
-   - **Test users**: adicione as contas Google que vão testar.
-4. **Credentials → Create credentials → OAuth client ID → Web application**:
-   - *Authorized redirect URIs*: `http://127.0.0.1:3000/api/auth/youtube/callback`, e o equivalente HTTPS em produção.
-5. Copie as credenciais para `GOOGLE_CLIENT_ID` e `GOOGLE_CLIENT_SECRET`.
-6. A conta Google precisa ter um **canal do YouTube** para criar playlists.
+## Testes
 
-Observações importantes:
-- Com o consent screen em **Testing**, o refresh token expira em **7 dias**. O app pede reconexão.
-- `youtube` é um escopo **sensível**. Para lançamento público é preciso passar pela verificação do Google, e apps não verificados ficam limitados a 100 usuários.
-- Para ampliar a cota: formulário *YouTube API Services – Quota extension* (exige compliance audit).
+São **112 testes**: 107 unitários e 5 de integração com Postgres real.
 
-## Executar localmente
-```bash
-npm run dev          # web (127.0.0.1:3000) + worker, com saída prefixada
-# ou separadamente:
-npm run dev:web
-npm run dev:worker
-```
-Outros comandos úteis:
-```bash
-npm run db:migrate   # nova migration em desenvolvimento
-npm run db:deploy    # aplica migrations (CI/produção)
+```sh
+npm test                    # unitários (a integração é pulada sem TEST_DATABASE_URL)
 npm run typecheck
 npm run lint
 ```
-Logs são JSON. Para leitura humana: `npm run worker | npx pino-pretty`.
 
-## Testes
-```bash
-npm test                                   # unitários + integração (pula integração sem TEST_DATABASE_URL)
-node scripts/prepare-test-db.mjs           # aplica migrations no TEST_DATABASE_URL
-npm run test:integration                   # só integração (Postgres real)
+Para rodar também a integração, aponte `TEST_DATABASE_URL` para o banco de teste no
+`.env` e aplique as migrations nele:
+
+```sh
+node scripts/prepare-test-db.mjs
+npm run test:integration
 ```
-Cobertura principal:
-- `tests/unit/matching`: normalização, score, versões, ISRC, cache, ambiguidade e gate de IA.
-- `tests/unit/sync`: diff, planner, reconciliação e engine (loops, duplicação, remoção, crash e retry).
-- `tests/unit/migration`: falhas parciais, pausa por cota, retomada sem duplicar, revisão e cancelamento.
-- `tests/unit/platforms`: adapters Spotify e YouTube com HTTP simulado (paginação, refresh, cota, erros) e parsers.
-- `tests/unit/lib` e `quota`: retry/backoff, criptografia, redação de logs, ledger de cota e fuso/DST.
-- `tests/integration`: stores Prisma, cota atômica concorrente, idempotência de operações, sync e migração completos com Postgres.
+
+A cobertura inclui normalização e nota da correspondência, o planejador e o motor de
+sincronização (loops, duplicação, falha no meio e nova tentativa), migrações com cota
+esgotada e retomada sem duplicar, os adapters de Spotify e YouTube com HTTP simulado,
+criptografia, redação de logs e o controle de cota concorrente.
+
+## Arquitetura em 1 minuto
+
+- **Web** (Next.js): interface e API. Só **enfileira** trabalho.
+- **Worker** (`npm run worker`): executa migrações, ciclos de sincronização, o
+  agendador e a limpeza de dados antigos.
+- **Adapters** (`MusicPlatformAdapter`) isolam cada plataforma — o resto do código só
+  conhece tipos normalizados. Plataforma nova é um adapter novo.
+- **TrackMatcher** é puro e testável. O **SyncEngine** guarda um registro por par de
+  playlists para não entrar em loop.
+
+O desenho completo, com o porquê de cada decisão, está em
+[ARCHITECTURE.md](ARCHITECTURE.md).
 
 ## Build e deploy
-```bash
-npm run build        # prisma generate + next build
-npm start            # servidor web
-npm run worker       # processo de background (obrigatório)
+
+```sh
+npm run build               # prisma generate + next build
+npm start                   # servidor web
+npm run worker              # processo de segundo plano (obrigatório)
 ```
 
-**Topologia recomendada**
-| Componente | Onde |
-|---|---|
+| Componente | Onde hospedar |
+| --- | --- |
 | Web (Next.js) | Vercel, Railway, Render, Fly |
-| Worker | Railway, Render (Background Worker), Fly, VM — **não** serverless |
+| Worker | Railway, Render (Background Worker), Fly ou VM — **não** serverless |
 | PostgreSQL | Neon, Supabase, Railway, RDS |
 
-Checklist de produção:
-1. `APP_URL` com HTTPS; atualizar os redirect URIs no Spotify e no Google.
-2. `npm run db:deploy` no pipeline antes de subir web e worker.
-3. `TOKEN_ENCRYPTION_KEY` forte e igual em web e worker.
-4. `SANDBOX_MODE` desligado (ele é forçado a `false` em produção de qualquer forma).
-5. Publicar a política de privacidade (`/privacy` é um modelo; revise com o jurídico).
-6. Healthcheck: `GET /api/health`.
-7. Com PgBouncer em modo transaction, use uma conexão direta (session) para o worker, por causa do pg-boss.
+Antes de subir: `APP_URL` com HTTPS e os redirects atualizados no Spotify e no
+Google; `npm run db:deploy` no pipeline; a mesma `TOKEN_ENCRYPTION_KEY` na web e no
+worker; e a política de privacidade em `/privacy` revisada.
 
-## Limitações conhecidas das APIs
-Resumo. A análise completa, com trechos e fontes, está em [docs/API_FEASIBILITY.md](docs/API_FEASIBILITY.md).
+## Limitações das APIs
 
-| Limitação | Impacto | Como o PlaylistPort lida |
-|---|---|---|
-| **Spotify Development Mode:** 5 usuários, dono Premium; Extended Quota só para empresas com 250k MAU | Não viabiliza SaaS público sem acordo comercial | Self-hosted ou uso pessoal; documentado |
-| **Spotify:** itens só de playlists próprias ou colaborativas | Não migra playlists seguidas ou editoriais | UI marca como "não legível" |
-| **Spotify:** busca com `limit` ≤ 10 | Menos candidatos por busca | Até 2 consultas por faixa |
-| **Spotify:** remoção por URI remove todas as ocorrências | Duplicatas não são preservadas no sync | Sync trata playlists como conjuntos |
-| **Ambas:** "data de adição" gravada com precisão de segundos | Faixas adicionadas juntas empatam ao ordenar por "mais recentes" | A migração adiciona uma faixa por vez (~1 s de intervalo), da mais antiga para a mais nova, na posição original |
-| **Spotify:** proíbe enviar conteúdo a modelos de IA | IA indisponível em pares com Spotify | Gate `AI_DATA_POLICIES` |
-| **YouTube Music:** sem API oficial | Faixas são vídeos do YouTube | YouTube Data API; prefere vídeos "Topic" oficiais |
-| **YouTube:** 100 buscas/dia + 10.000 unidades/dia **por projeto** | ~100 faixas novas por dia rumo ao YouTube | Ledger de cota, pausa e retomada, cache global, link manual |
-| **YouTube:** sem ISRC | Matching só por metadados e duração | Score com penalidades de versão e revisão manual |
-| **Ambas:** sem webhooks de playlist | Sync não é em tempo real | Polling com intervalo mínimo e `snapshot_id` |
-| **Google:** escopo sensível; Testing expira refresh em 7 dias | Reconexões frequentes em teste | Estado `REAUTH_REQUIRED` + notificação |
-| **YouTube:** dados guardados por no máx. 30 dias | Cache e histórico detalhado expiram | Job diário de retenção |
+Resumo. A análise completa, com fontes, está em
+[docs/API_FEASIBILITY.md](docs/API_FEASIBILITY.md).
 
-## Estrutura de pastas
+| Limitação | Como o PlaylistPort lida |
+| --- | --- |
+| **Spotify:** 5 usuários em modo de desenvolvimento | Uso pessoal ou self-hosted |
+| **Spotify:** só lê faixas de playlists próprias ou colaborativas | Marca as outras como "não legível" |
+| **Spotify:** proíbe enviar conteúdo a modelos de IA | IA bloqueada em qualquer par com Spotify |
+| **YouTube Music:** não tem API oficial | Usa a YouTube Data API e prefere os vídeos "Topic" oficiais |
+| **YouTube:** 100 buscas e 10.000 unidades por dia, **por projeto** | Controle de cota, pausa e retomada, cache global e link manual |
+| **YouTube:** não tem ISRC | Correspondência por metadados e duração, com revisão manual |
+| **Ambas:** sem webhooks de playlist | Sincronização por consulta periódica, não em tempo real |
+| **YouTube:** dados guardados por no máximo 30 dias | Rotina diária de limpeza |
+
+## Estrutura
+
 ```
-prisma/                 schema.prisma, migrations
-scripts/                dev.mjs (web+worker), prepare-test-db.mjs
-src/app/                páginas (landing, login, (app)/*) e API (/api/*)
-src/components/         ui/, shell/, marketing/, migration/, sync/, playlists/, ...
-src/domain/             tipos e erros de domínio (sem I/O)
-src/hooks/              hooks de cliente
-src/lib/                env, http, crypto, logger, formatação, tipos da API
+prisma/                 schema e migrations
+scripts/                dev.mjs (web + worker), bancos de teste
+src/app/                páginas (início, login, painel...) e API (/api/*)
+src/components/         interface: ui, shell, migração, sincronização, playlists
+src/domain/             tipos e erros de domínio, sem I/O
 src/server/
-  ai/                   AIProvider, OpenAIProvider, política de dados
   auth/                 sessão e fluxo OAuth
-  http/                 helpers de route handlers
-  jobs/                 filas pg-boss, handlers, retenção
-  matching/             normalize, similarity, scorer, TrackMatcher, cache
-  migration/            MigrationRunner e stores
-  platforms/            adapters (spotify, youtube, sandbox), registry, tokens
-  quota/                QuotaLedger e store Prisma
-  services/             casos de uso e DTOs
-  sync/                 planner, SyncEngine e stores
-src/worker/             entrypoint do worker
-tests/unit · tests/integration
-docs/API_FEASIBILITY.md · ARCHITECTURE.md
+  jobs/                 filas pg-boss, handlers e retenção
+  matching/             normalização, similaridade, nota e TrackMatcher
+  migration/            MigrationRunner
+  platforms/            adapters: spotify, youtube e sandbox
+  quota/                controle de cota do YouTube
+  services/             casos de uso
+  sync/                 planejador e SyncEngine
+src/worker/             ponto de entrada do worker
+tests/                  unit · integration
 ```
+
+> O nome do produto fica em `src/lib/brand.ts` — para renomear, basta alterar ali.
 
 ## Roadmap
+
 | Versão | Escopo | Status |
-|---|---|---|
-| **V1** | Spotify → YouTube e YouTube → Spotify, migração manual | ✅ implementado |
-| **V2** | Sincronização bidirecional | ✅ implementado (polling; sujeito às cotas) |
-| **V3** | Matching assistido por IA | 🟡 arquitetura pronta; bloqueada para Spotify por política |
-| **V4** | Apple Music (MusicKit; exige Apple Developer Program e user token) | ⏳ planejado |
+| --- | --- | --- |
+| **V1** | Spotify ↔ YouTube, migração manual | ✅ implementado |
+| **V2** | Sincronização bidirecional | ✅ implementado |
+| **V3** | Correspondência assistida por IA | 🟡 pronta, bloqueada para Spotify por política |
+| **V4** | Apple Music | ⏳ planejado |
 | **V5** | Deezer | ⏳ planejado |
 | **V6** | Tidal | ⏳ planejado |
 | **V7** | Amazon Music | ⏳ planejado |
-
-Próximos passos técnicos sugeridos:
-- Escopo incremental no Google (readonly primeiro, escrita só ao migrar para o YouTube).
-- Paginação da lista de itens em migrações muito grandes.
-- Revalidação periódica de mapeamentos do YouTube via `videos.list` (1 unidade por 50 ids).
-- Auditoria de cota do YouTube e pedido de Extended Quota no Spotify, se virar produto comercial.
