@@ -1,0 +1,144 @@
+import type { Metadata } from "next";
+import { connectHref } from "@/components/app/platform-connection-card";
+import { DisconnectButton } from "@/components/connections/disconnect-button";
+import { PlatformMark } from "@/components/platform/platform-mark";
+import { Badge } from "@/components/ui/badge";
+import { buttonStyles } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { Alert, PageHeader } from "@/components/ui/feedback";
+import type { Platform } from "@/domain/platform";
+import { cn } from "@/lib/cn";
+import { formatDateHeading } from "@/lib/format";
+import { requireUser } from "@/server/auth/session";
+import { getPlatformsForUser } from "@/server/services/connection-service";
+
+export const metadata: Metadata = { title: "Connections" };
+
+const NOTES: Partial<Record<Platform, string[]>> = {
+  SPOTIFY: [
+    "Only playlists you own or collaborate on can be read (Spotify API restriction).",
+    "Apps in Development Mode support up to 5 users added in the Spotify Developer Dashboard.",
+  ],
+  YOUTUBE: [
+    "Uses the YouTube Data API. Playlists created here appear in your YouTube Music library.",
+    "The app has a shared daily quota (≈100 searches). Large migrations continue automatically the next day.",
+  ],
+};
+
+export default async function ConnectionsPage({ searchParams }: { searchParams: Promise<{ error?: string }> }) {
+  const [{ error }, user] = await Promise.all([searchParams, requireUser()]);
+  const platforms = await getPlatformsForUser(user);
+
+  return (
+    <div className="space-y-8">
+      <PageHeader title="Connections" description="Authorize music platforms. You can disconnect at any time." />
+      {error && <Alert tone="danger">{error}</Alert>}
+
+      <div className="grid gap-4 lg:grid-cols-2">
+        {platforms
+          .filter((p) => p.available)
+          .map((platform) => {
+            const connection = platform.connection;
+            return (
+              <Card key={platform.id} className="flex flex-col p-5 sm:p-6">
+                <div className="flex items-start gap-4">
+                  <PlatformMark platform={platform.id} size="lg" />
+                  <div className="min-w-0 flex-1">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <h2 className="font-semibold">{platform.name}</h2>
+                      {connection?.status === "ACTIVE" && (
+                        <Badge tone="success" dot>
+                          Connected
+                        </Badge>
+                      )}
+                      {connection && connection.status !== "ACTIVE" && (
+                        <Badge tone="danger" dot>
+                          Reconnect required
+                        </Badge>
+                      )}
+                      {connection?.isSandbox && <Badge tone="warning">Sandbox</Badge>}
+                    </div>
+                    <p className="mt-0.5 text-sm text-muted">
+                      {connection
+                        ? `${connection.displayName} · since ${formatDateHeading(connection.connectedAt)}`
+                        : platform.description}
+                    </p>
+                  </div>
+                </div>
+
+                {connection?.lastError && (
+                  <Alert tone="danger" className="mt-4">
+                    {connection.lastError}
+                  </Alert>
+                )}
+
+                <ul className="mt-4 space-y-1.5 text-xs text-muted">
+                  {(NOTES[platform.id] ?? []).map((note) => (
+                    <li key={note} className="flex gap-2">
+                      <span aria-hidden>•</span>
+                      {note}
+                    </li>
+                  ))}
+                </ul>
+
+                {connection && connection.scopes.length > 0 && !connection.isSandbox && (
+                  <details className="mt-3 text-xs text-muted">
+                    <summary className="cursor-pointer select-none hover:text-foreground">Permissions granted</summary>
+                    <ul className="mt-2 flex flex-wrap gap-1.5">
+                      {connection.scopes.map((scope) => (
+                        <li key={scope} className="rounded-md bg-surface-2 px-1.5 py-0.5 font-mono text-[11px]">
+                          {scope.replace("https://www.googleapis.com/auth/", "")}
+                        </li>
+                      ))}
+                    </ul>
+                  </details>
+                )}
+
+                <div className="mt-5 flex flex-wrap items-center gap-2 border-t border-border pt-4">
+                  {!connection && (
+                    <a
+                      href={connectHref(platform, "/connections")}
+                      aria-disabled={!platform.configured}
+                      className={cn(buttonStyles("primary", "sm"), !platform.configured && "pointer-events-none opacity-40")}
+                    >
+                      Connect {platform.name}
+                    </a>
+                  )}
+                  {connection && connection.status !== "ACTIVE" && (
+                    <a href={connectHref(platform, "/connections")} className={buttonStyles("primary", "sm")}>
+                      Reconnect
+                    </a>
+                  )}
+                  {!platform.configured && !connection && (
+                    <span className="text-xs text-muted">Add OAuth credentials to .env to enable.</span>
+                  )}
+                  {connection && (
+                    <div className="ml-auto flex w-full flex-col items-end sm:w-auto">
+                      <DisconnectButton platform={platform} />
+                    </div>
+                  )}
+                </div>
+              </Card>
+            );
+          })}
+      </div>
+
+      <section aria-labelledby="coming-soon" className="space-y-3">
+        <h2 id="coming-soon" className="text-sm font-semibold">
+          Coming soon
+        </h2>
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          {platforms
+            .filter((p) => !p.available)
+            .map((platform) => (
+              <div key={platform.id} className="flex items-center gap-3 rounded-xl border border-dashed border-border p-4 text-sm">
+                <PlatformMark platform={platform.id} className="opacity-70" />
+                <span className="flex-1 font-medium text-muted">{platform.name}</span>
+                <Badge>{platform.roadmap}</Badge>
+              </div>
+            ))}
+        </div>
+      </section>
+    </div>
+  );
+}

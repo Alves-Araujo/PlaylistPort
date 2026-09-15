@@ -1,0 +1,477 @@
+// TuneBridge data model.
+// Platform-specific data lives behind generic columns (externalId, itemRef, snapshotToken)
+// so new integrations do not require schema changes.
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Platform {
+  SPOTIFY
+  YOUTUBE
+  APPLE_MUSIC
+  DEEZER
+  TIDAL
+  AMAZON_MUSIC
+}
+
+enum ConnectionStatus {
+  ACTIVE
+  REAUTH_REQUIRED
+  REVOKED
+}
+
+enum Visibility {
+  PUBLIC
+  UNLISTED
+  PRIVATE
+}
+
+enum MigrationStatus {
+  QUEUED
+  RUNNING
+  WAITING_QUOTA
+  COMPLETED
+  FAILED
+  CANCELLED
+}
+
+enum MigrationItemStatus {
+  PENDING
+  MATCHED
+  ADDED
+  ALREADY_PRESENT
+  NEEDS_REVIEW
+  NOT_FOUND
+  SKIPPED
+  FAILED
+}
+
+enum MatchMethod {
+  CACHE
+  ISRC
+  METADATA
+  AI
+  USER
+}
+
+enum MappingStatus {
+  AUTO
+  CONFIRMED
+  REJECTED
+}
+
+enum PlaylistTargetMode {
+  NEW
+  EXISTING
+}
+
+enum SyncStatus {
+  ACTIVE
+  PAUSED
+  ERROR
+}
+
+enum SyncDirection {
+  BIDIRECTIONAL
+  A_TO_B
+  B_TO_A
+}
+
+enum SyncItemState {
+  LINKED
+  PENDING_MATCH
+  UNMATCHED
+  REMOVED
+}
+
+enum SyncSide {
+  A
+  B
+}
+
+enum SyncEventType {
+  ADD
+  REMOVE
+  LINK
+  UNMATCHED
+  ERROR
+}
+
+enum SyncEventStatus {
+  PENDING
+  APPLIED
+  FAILED
+  SKIPPED
+  ABANDONED
+}
+
+enum Actor {
+  USER
+  SYSTEM
+}
+
+enum SyncRunStatus {
+  RUNNING
+  COMPLETED
+  SKIPPED
+  PARTIAL
+  FAILED
+}
+
+enum NotificationType {
+  MIGRATION_COMPLETED
+  MIGRATION_NEEDS_REVIEW
+  MIGRATION_PAUSED
+  MIGRATION_FAILED
+  SYNC_ERROR
+  CONNECTION_REAUTH
+}
+
+model User {
+  id                  String   @id @default(cuid())
+  name                String
+  email               String?
+  avatarUrl           String?
+  /// Matches at or above this score are added automatically (50–100).
+  autoAcceptThreshold Int      @default(75)
+  /// Opt-in. Still subject to per-platform AI data policy (see src/server/ai/policy.ts).
+  aiAssistEnabled     Boolean  @default(false)
+  isSandbox           Boolean  @default(false)
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
+
+  sessions      Session[]
+  connections   PlatformConnection[]
+  migrations    MigrationJob[]
+  syncs         PlaylistSync[]
+  mappings      TrackMapping[]
+  notifications Notification[]
+}
+
+model Session {
+  id         String   @id @default(cuid())
+  /// SHA-256 of the session token; the raw token only lives in the httpOnly cookie.
+  tokenHash  String   @unique
+  userId     String
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expiresAt  DateTime
+  createdAt  DateTime @default(now())
+  lastSeenAt DateTime @default(now())
+
+  @@index([userId])
+}
+
+model PlatformConnection {
+  id                String           @id @default(cuid())
+  userId            String
+  user              User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  platform          Platform
+  externalAccountId String
+  platformUserId    String
+  displayName       String
+  avatarUrl         String?
+  scopes            String[]
+  /// AES-256-GCM encrypted. Never returned by the API.
+  accessTokenEnc    String?
+  /// AES-256-GCM encrypted. Never returned by the API.
+  refreshTokenEnc   String?
+  tokenExpiresAt    DateTime?
+  status            ConnectionStatus @default(ACTIVE)
+  isSandbox         Boolean          @default(false)
+  /// Local development only: state of the sandbox adapter.
+  sandboxState      Json?
+  lastError         String?
+  connectedAt       DateTime         @default(now())
+  updatedAt         DateTime         @updatedAt
+
+  playlists          Playlist[]
+  migrationsAsSource MigrationJob[] @relation("MigrationSource")
+  migrationsAsTarget MigrationJob[] @relation("MigrationTarget")
+  syncsAsA           PlaylistSync[] @relation("SyncConnectionA")
+  syncsAsB           PlaylistSync[] @relation("SyncConnectionB")
+
+  @@unique([userId, platform])
+  @@unique([platform, externalAccountId, isSandbox])
+}
+
+/// Short-lived cache of playlist metadata (refreshed on every listing; purged by retention job).
+model Playlist {
+  id            String             @id @default(cuid())
+  connectionId  String
+  connection    PlatformConnection @relation(fields: [connectionId], references: [id], onDelete: Cascade)
+  platform      Platform
+  externalId    String
+  name          String
+  description   String?
+  imageUrl      String?
+  trackCount    Int
+  visibility    Visibility
+  isOwner       Boolean
+  canEdit       Boolean
+  canReadItems  Boolean
+  snapshotToken String?
+  url           String?
+  fetchedAt     DateTime           @default(now())
+
+  @@unique([connectionId, externalId])
+}
+
+model Track {
+  id         String   @id @default(cuid())
+  platform   Platform
+  externalId String
+  uri        String?
+  title      String
+  artists    String[]
+  album      String?
+  durationMs Int?
+  isrc       String?
+  fetchedAt  DateTime @default(now())
+
+  sourceMappings TrackMapping[] @relation("MappingSource")
+  targetMappings TrackMapping[] @relation("MappingTarget")
+
+  @@unique([platform, externalId])
+  @@index([isrc])
+  @@index([platform, fetchedAt])
+}
+
+model TrackMapping {
+  id             String        @id @default(cuid())
+  sourceTrackId  String
+  sourceTrack    Track         @relation("MappingSource", fields: [sourceTrackId], references: [id], onDelete: Cascade)
+  targetTrackId  String
+  targetTrack    Track         @relation("MappingTarget", fields: [targetTrackId], references: [id], onDelete: Cascade)
+  targetPlatform Platform
+  /// "global" for shared high-confidence automatic matches, otherwise "user:<id>".
+  scope          String
+  userId         String?
+  user           User?         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  score          Int
+  method         MatchMethod
+  status         MappingStatus
+  expiresAt      DateTime
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+
+  @@unique([sourceTrackId, targetPlatform, scope])
+  @@index([expiresAt])
+}
+
+model MigrationJob {
+  id                 String              @id @default(cuid())
+  userId             String
+  user               User                @relation(fields: [userId], references: [id], onDelete: Cascade)
+  sourceConnectionId String?
+  sourceConnection   PlatformConnection? @relation("MigrationSource", fields: [sourceConnectionId], references: [id], onDelete: SetNull)
+  targetConnectionId String?
+  targetConnection   PlatformConnection? @relation("MigrationTarget", fields: [targetConnectionId], references: [id], onDelete: SetNull)
+  sourcePlatform     Platform
+  targetPlatform     Platform
+  sourcePlaylistId   String
+  sourcePlaylistName String
+  targetMode         PlaylistTargetMode
+  targetPlaylistId   String?
+  targetPlaylistName String
+  targetDescription  String?
+  targetVisibility   Visibility          @default(PRIVATE)
+  status             MigrationStatus     @default(QUEUED)
+  totalTracks        Int                 @default(0)
+  processedTracks    Int                 @default(0)
+  addedTracks        Int                 @default(0)
+  alternativeMatches Int                 @default(0)
+  alreadyPresent     Int                 @default(0)
+  needsReview        Int                 @default(0)
+  notFound           Int                 @default(0)
+  skipped            Int                 @default(0)
+  failed             Int                 @default(0)
+  errorCode          String?
+  errorMessage       String?
+  resumeAt           DateTime?
+  runCount           Int                 @default(0)
+  createdAt          DateTime            @default(now())
+  startedAt          DateTime?
+  completedAt        DateTime?
+  updatedAt          DateTime            @updatedAt
+
+  items MigrationItem[]
+
+  @@index([userId, createdAt])
+  @@index([status])
+}
+
+model MigrationItem {
+  id               String              @id @default(cuid())
+  jobId            String
+  job              MigrationJob        @relation(fields: [jobId], references: [id], onDelete: Cascade)
+  position         Int
+  sourceExternalId String?
+  /// NormalizedTrack snapshot of the source track.
+  sourceTrack      Json
+  status           MigrationItemStatus @default(PENDING)
+  matchScore       Int?
+  matchMethod      MatchMethod?
+  targetExternalId String?
+  targetTrack      Json?
+  targetItemRef    String?
+  /// Top scored candidates, kept for manual review.
+  candidates       Json?
+  errorCode        String?
+  errorMessage     String?
+  attempts         Int                 @default(0)
+  updatedAt        DateTime            @updatedAt
+
+  @@unique([jobId, position])
+  @@index([jobId, status])
+}
+
+model PlaylistSync {
+  id                  String             @id @default(cuid())
+  userId              String
+  user                User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name                String
+  connectionAId       String
+  connectionA         PlatformConnection @relation("SyncConnectionA", fields: [connectionAId], references: [id], onDelete: Cascade)
+  platformA           Platform
+  playlistAId         String
+  playlistAName       String
+  connectionBId       String
+  connectionB         PlatformConnection @relation("SyncConnectionB", fields: [connectionBId], references: [id], onDelete: Cascade)
+  platformB           Platform
+  playlistBId         String
+  playlistBName       String
+  direction           SyncDirection      @default(BIDIRECTIONAL)
+  status              SyncStatus         @default(ACTIVE)
+  propagateRemovals   Boolean            @default(true)
+  intervalMinutes     Int
+  snapshotTokenA      String?
+  snapshotTokenB      String?
+  lastSyncedAt        DateTime?
+  nextRunAt           DateTime           @default(now())
+  lastErrorCode       String?
+  lastError           String?
+  consecutiveFailures Int                @default(0)
+  createdAt           DateTime           @default(now())
+  updatedAt           DateTime           @updatedAt
+
+  items   SyncItem[]
+  events  SyncEvent[]
+  history SyncHistory[]
+
+  @@index([status, nextRunAt])
+  @@index([userId])
+}
+
+/// Ledger entry: one logical track shared by both playlists of a sync.
+/// It records what the system knows is present on each side (including its own writes),
+/// which is what prevents sync loops.
+model SyncItem {
+  id                 String        @id @default(cuid())
+  syncId             String
+  sync               PlaylistSync  @relation(fields: [syncId], references: [id], onDelete: Cascade)
+  state              SyncItemState
+  origin             SyncSide
+  keyA               String?
+  refA               String?
+  presentA           Boolean       @default(false)
+  trackA             Json?
+  keyB               String?
+  refB               String?
+  presentB           Boolean       @default(false)
+  trackB             Json?
+  /// Incremented when a removed track is re-added, so idempotency keys stay unique per lifecycle.
+  generation         Int           @default(0)
+  matchScore         Int?
+  matchAttempts      Int           @default(0)
+  nextMatchAttemptAt DateTime?
+  createdAt          DateTime      @default(now())
+  updatedAt          DateTime      @updatedAt
+
+  @@index([syncId])
+  @@index([syncId, keyA])
+  @@index([syncId, keyB])
+}
+
+/// Operation log. Rows with an idempotencyKey represent system writes: a PENDING row
+/// is created before calling the platform and marked APPLIED afterwards.
+model SyncEvent {
+  id             String          @id @default(cuid())
+  syncId         String
+  sync           PlaylistSync    @relation(fields: [syncId], references: [id], onDelete: Cascade)
+  historyId      String?
+  history        SyncHistory?    @relation(fields: [historyId], references: [id], onDelete: SetNull)
+  syncItemId     String?
+  type           SyncEventType
+  status         SyncEventStatus
+  actor          Actor
+  /// Side where the change was observed (USER) or applied (SYSTEM).
+  side           SyncSide?
+  idempotencyKey String?         @unique
+  trackLabel     String?
+  targetKey      String?
+  detail         Json?
+  errorCode      String?
+  errorMessage   String?
+  createdAt      DateTime        @default(now())
+  updatedAt      DateTime        @updatedAt
+
+  @@index([syncId, createdAt])
+  @@index([syncId, status])
+}
+
+model SyncHistory {
+  id           String        @id @default(cuid())
+  syncId       String
+  sync         PlaylistSync  @relation(fields: [syncId], references: [id], onDelete: Cascade)
+  status       SyncRunStatus
+  startedAt    DateTime      @default(now())
+  finishedAt   DateTime?
+  fetchedA     Boolean       @default(false)
+  fetchedB     Boolean       @default(false)
+  addedToA     Int           @default(0)
+  addedToB     Int           @default(0)
+  removedFromA Int           @default(0)
+  removedFromB Int           @default(0)
+  linked       Int           @default(0)
+  unmatched    Int           @default(0)
+  errors       Int           @default(0)
+  errorCode    String?
+  errorMessage String?
+
+  events SyncEvent[]
+
+  @@index([syncId, startedAt])
+}
+
+/// Per-project API quota accounting (YouTube quotas are shared by every user of the app).
+model ApiQuotaUsage {
+  id        String   @id @default(cuid())
+  platform  Platform
+  bucket    String
+  /// Calendar day in the platform's quota time zone (YYYY-MM-DD).
+  day       String
+  units     Int      @default(0)
+  updatedAt DateTime @updatedAt
+
+  @@unique([platform, bucket, day])
+}
+
+model Notification {
+  id        String           @id @default(cuid())
+  userId    String
+  user      User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  type      NotificationType
+  title     String
+  body      String
+  href      String?
+  readAt    DateTime?
+  createdAt DateTime         @default(now())
+
+  @@index([userId, readAt])
+}

@@ -1,0 +1,321 @@
+import { AppError, PlatformError, QuotaExceededError, isJobFatal, toAppError } from "@/domain/errors";
+import type { NormalizedTrack } from "@/domain/music";
+import { platformName } from "@/domain/platform";
+import { chunk, mapWithConcurrency } from "@/lib/async";
+import { logEvent } from "@/lib/logger";
+import { systemClock, type Clock } from "@/lib/time";
+import type { ScoredCandidate } from "../matching/scorer";
+import type { MatchThresholds, TrackMatcher } from "../matching/track-matcher";
+import type { MusicPlatformAdapter } from "../platforms/types";
+import type {
+  MigrationCounters,
+  MigrationItemRecord,
+  MigrationJobRecord,
+  MigrationStore,
+  StoredCandidate,
+} from "./types";
+
+const MATCH_BATCH_SIZE = 20;
+const ADD_BATCH_SIZE = 100;
+const DEFAULT_MAX_RUNS = 12;
+const PERMANENT_ERROR_CODES = new Set(["REAUTH_REQUIRED", "FORBIDDEN", "NOT_FOUND", "VALIDATION", "UNSUPPORTED", "BAD_REQUEST"]);
+
+export interface MatchPreferences {
+  thresholds: Partial<MatchThresholds>;
+  allowAi: boolean;
+}
+
+export interface MigrationRunnerDeps {
+  store: MigrationStore;
+  getAdapter(connectionId: string): Promise<MusicPlatformAdapter>;
+  matcher: TrackMatcher;
+  getMatchPreferences(userId: string): Promise<MatchPreferences>;
+  clock?: Clock;
+  maxRuns?: number;
+}
+
+export type MigrationRunOutcome =
+  | { status: "COMPLETED"; counters: MigrationCounters }
+  | { status: "WAITING_QUOTA"; resumeAt: Date }
+  | { status: "RETRY"; retryAt: Date; error: AppError }
+  | { status: "FAILED"; error: AppError }
+  | { status: "CANCELLED" }
+  | { status: "SKIPPED" };
+
+type AddOutcome = { ok: true; itemRef: string | null } | { ok: false; error: AppError };
+
+function toStoredCandidate(candidate: ScoredCandidate): StoredCandidate {
+  return { track: candidate.track, score: candidate.score, confidence: candidate.confidence, breakdown: candidate.breakdown };
+}
+
+/**
+ * Executes a migration job. Designed to be re-entrant: every step is persisted, so the job can
+ * be paused (quota), retried (transient errors) or resumed after a crash without duplicating
+ * tracks in the destination playlist.
+ */
+export class MigrationRunner {
+  private readonly clock: Clock;
+
+  constructor(private readonly deps: MigrationRunnerDeps) {
+    this.clock = deps.clock ?? systemClock;
+  }
+
+  async run(jobId: string): Promise<MigrationRunOutcome> {
+    const { store } = this.deps;
+    const job = await store.getJob(jobId);
+    if (!job || job.status === "FAILED") return { status: "SKIPPED" };
+    if (job.status === "CANCELLED") return { status: "CANCELLED" };
+
+    if (!job.sourceConnectionId || !job.targetConnectionId) {
+      const error = new AppError({
+        code: "NOT_FOUND",
+        userMessage: "A platform connection used by this migration was disconnected.",
+      });
+      await store.updateJob(jobId, { status: "FAILED", completedAt: this.clock.now(), errorCode: error.code, errorMessage: error.userMessage });
+      return { status: "FAILED", error };
+    }
+
+    await store.updateJob(jobId, {
+      status: "RUNNING",
+      startedAt: job.startedAt ?? this.clock.now(),
+      runCount: job.runCount + 1,
+      resumeAt: null,
+      errorCode: null,
+      errorMessage: null,
+    });
+    if (job.runCount === 0) {
+      logEvent("migration.started", { jobId, userId: job.userId, source: job.sourcePlatform, target: job.targetPlatform });
+    }
+
+    try {
+      const [source, target] = await Promise.all([
+        this.deps.getAdapter(job.sourceConnectionId),
+        this.deps.getAdapter(job.targetConnectionId),
+      ]);
+
+      if ((await store.countItems(jobId)) === 0) {
+        const entries = await source.getPlaylistTracks(job.sourcePlaylistId);
+        await store.createItems(jobId, entries.map((entry, position) => ({ position, sourceTrack: entry.track })));
+        await store.updateJob(jobId, { totalTracks: entries.length });
+      }
+
+      const targetPlaylistId = await this.ensureTargetPlaylist(job, target);
+      // Re-reading the destination on every run is what makes resumption idempotent.
+      const existing = job.targetPlaylistId ? await target.getPlaylistTracks(targetPlaylistId) : [];
+      const present = new Set(existing.map((e) => e.track.externalId));
+      const localCandidates = existing.map((e) => e.track);
+      const preferences = await this.deps.getMatchPreferences(job.userId);
+
+      for (;;) {
+        const latest = await store.getJob(jobId);
+        if (latest?.status === "CANCELLED") return { status: "CANCELLED" };
+
+        const matched = await store.listItems(jobId, ["MATCHED"], ADD_BATCH_SIZE);
+        if (matched.length > 0) {
+          await this.addMatched(target, targetPlaylistId, matched, present);
+          await this.saveCounters(jobId);
+          continue;
+        }
+
+        const pending = await store.listItems(jobId, ["PENDING"], MATCH_BATCH_SIZE);
+        if (pending.length === 0) break;
+        await mapWithConcurrency(pending, target.capabilities.recommendedConcurrency, (item) =>
+          this.matchItem(job, item, target, preferences, present, localCandidates),
+        );
+        await this.saveCounters(jobId);
+      }
+
+      const counters = await store.summarize(jobId);
+      await store.updateJob(jobId, { ...counters, status: "COMPLETED", completedAt: this.clock.now() });
+      await store.notify({
+        userId: job.userId,
+        type: counters.needsReview > 0 ? "MIGRATION_NEEDS_REVIEW" : "MIGRATION_COMPLETED",
+        title: counters.needsReview > 0 ? "Migration needs your review" : "Migration completed",
+        body:
+          counters.needsReview > 0
+            ? `“${job.sourcePlaylistName}”: ${counters.needsReview} track(s) need a decision.`
+            : `“${job.sourcePlaylistName}” is now on ${platformName(job.targetPlatform)}.`,
+        href: `/migrations/${jobId}`,
+      });
+      logEvent("migration.completed", { jobId, ...counters });
+      return { status: "COMPLETED", counters };
+    } catch (caught) {
+      return this.handleRunError(job, caught);
+    }
+  }
+
+  private async handleRunError(job: MigrationJobRecord, caught: unknown): Promise<MigrationRunOutcome> {
+    const { store } = this.deps;
+    const error = toAppError(caught);
+    const counters = await store.summarize(job.id).catch(() => ({}));
+    const now = this.clock.now();
+
+    if (caught instanceof QuotaExceededError) {
+      await store.updateJob(job.id, {
+        ...counters,
+        status: "WAITING_QUOTA",
+        resumeAt: caught.resetAt,
+        errorCode: error.code,
+        errorMessage: error.userMessage,
+      });
+      if (job.status !== "WAITING_QUOTA") {
+        await store.notify({
+          userId: job.userId,
+          type: "MIGRATION_PAUSED",
+          title: "Migration paused",
+          body: `The daily ${platformName(caught.platform)} API quota is used up. “${job.sourcePlaylistName}” resumes automatically.`,
+          href: `/migrations/${job.id}`,
+        });
+      }
+      logEvent("migration.paused", { jobId: job.id, resumeAt: caught.resetAt, bucket: caught.bucket }, "warn");
+      return { status: "WAITING_QUOTA", resumeAt: caught.resetAt };
+    }
+
+    const maxRuns = this.deps.maxRuns ?? DEFAULT_MAX_RUNS;
+    if (!PERMANENT_ERROR_CODES.has(error.code) && job.runCount + 1 < maxRuns) {
+      const delayMs =
+        caught instanceof PlatformError && caught.retryAfterMs
+          ? caught.retryAfterMs
+          : Math.min(30_000 * 2 ** job.runCount, 30 * 60_000);
+      const retryAt = new Date(now.getTime() + delayMs);
+      await store.updateJob(job.id, { ...counters, status: "QUEUED", resumeAt: retryAt, errorCode: error.code, errorMessage: error.userMessage });
+      logEvent("migration.failed", { jobId: job.id, retrying: true, retryAt, error: caught }, "warn");
+      return { status: "RETRY", retryAt, error };
+    }
+
+    await store.updateJob(job.id, { ...counters, status: "FAILED", completedAt: now, errorCode: error.code, errorMessage: error.userMessage });
+    await store.notify({
+      userId: job.userId,
+      type: "MIGRATION_FAILED",
+      title: "Migration failed",
+      body: `“${job.sourcePlaylistName}”: ${error.userMessage}`,
+      href: `/migrations/${job.id}`,
+    });
+    logEvent("migration.failed", { jobId: job.id, retrying: false, error: caught }, "error");
+    return { status: "FAILED", error };
+  }
+
+  private async ensureTargetPlaylist(job: MigrationJobRecord, target: MusicPlatformAdapter): Promise<string> {
+    if (job.targetPlaylistId) return job.targetPlaylistId;
+    if (job.targetMode === "EXISTING") {
+      throw new AppError({ code: "VALIDATION", message: "Existing destination playlist id is missing." });
+    }
+    const created = await target.createPlaylist({
+      name: job.targetPlaylistName,
+      description: job.targetDescription,
+      visibility: job.targetVisibility,
+    });
+    await this.deps.store.updateJob(job.id, { targetPlaylistId: created.externalId });
+    return created.externalId;
+  }
+
+  private async saveCounters(jobId: string): Promise<void> {
+    await this.deps.store.updateJob(jobId, await this.deps.store.summarize(jobId));
+  }
+
+  private async matchItem(
+    job: MigrationJobRecord,
+    item: MigrationItemRecord,
+    target: MusicPlatformAdapter,
+    preferences: MatchPreferences,
+    present: Set<string>,
+    localCandidates: NormalizedTrack[],
+  ): Promise<void> {
+    const { store } = this.deps;
+    try {
+      const result = await this.deps.matcher.match(item.sourceTrack, target, {
+        userId: job.userId,
+        thresholds: preferences.thresholds,
+        allowAi: preferences.allowAi,
+        localCandidates,
+      });
+      const candidates = result.candidates.map(toStoredCandidate);
+      if (result.status === "MATCHED" && result.best) {
+        await store.updateItem(item.id, {
+          status: present.has(result.best.track.externalId) ? "ALREADY_PRESENT" : "MATCHED",
+          matchScore: result.best.score,
+          matchMethod: result.method,
+          targetTrack: result.best.track,
+          candidates,
+          errorCode: null,
+          errorMessage: null,
+        });
+      } else {
+        await store.updateItem(item.id, {
+          status: result.status,
+          matchScore: result.best?.score ?? null,
+          matchMethod: result.best ? result.method : null,
+          targetTrack: null,
+          candidates,
+        });
+      }
+    } catch (caught) {
+      // One bad track must not stop the migration; job-level problems (quota, auth, outages) do.
+      if (!(caught instanceof PlatformError) || isJobFatal(caught)) throw caught;
+      await store.updateItem(item.id, {
+        status: "FAILED",
+        errorCode: caught.code,
+        errorMessage: caught.userMessage,
+        attempts: item.attempts + 1,
+      });
+      logEvent("migration.item_failed", { jobId: job.id, itemId: item.id, phase: "match", error: caught }, "warn");
+    }
+  }
+
+  private async addMatched(
+    target: MusicPlatformAdapter,
+    playlistId: string,
+    items: MigrationItemRecord[],
+    present: Set<string>,
+  ): Promise<void> {
+    const { store } = this.deps;
+    for (const batch of chunk(items, target.capabilities.maxAddBatchSize)) {
+      const fresh: MigrationItemRecord[] = [];
+      for (const item of batch) {
+        const targetId = item.targetTrack?.externalId;
+        if (!targetId) {
+          await store.updateItem(item.id, { status: "FAILED", errorCode: "INTERNAL", errorMessage: "Missing matched track." });
+        } else if (present.has(targetId)) {
+          await store.updateItem(item.id, { status: "ALREADY_PRESENT" });
+        } else {
+          present.add(targetId);
+          fresh.push(item);
+        }
+      }
+      if (fresh.length === 0) continue;
+
+      const outcomes = await this.tryAdd(target, playlistId, fresh);
+      for (const [index, item] of fresh.entries()) {
+        const outcome = outcomes[index]!;
+        if (outcome.ok) {
+          await store.updateItem(item.id, { status: "ADDED", targetItemRef: outcome.itemRef, errorCode: null, errorMessage: null });
+        } else {
+          present.delete(item.targetTrack!.externalId);
+          await store.updateItem(item.id, {
+            status: "FAILED",
+            errorCode: outcome.error.code,
+            errorMessage: outcome.error.userMessage,
+            attempts: item.attempts + 1,
+          });
+        }
+      }
+    }
+  }
+
+  /** Adds a batch; when the platform rejects it, retries one by one to isolate the failing track. */
+  private async tryAdd(target: MusicPlatformAdapter, playlistId: string, items: MigrationItemRecord[]): Promise<AddOutcome[]> {
+    try {
+      const { entries } = await target.addTracks(playlistId, items.map((i) => i.targetTrack!));
+      return items.map((_, index) => ({ ok: true as const, itemRef: entries[index]?.itemRef ?? null }));
+    } catch (caught) {
+      if (!(caught instanceof PlatformError) || isJobFatal(caught)) throw caught;
+      if (items.length === 1) {
+        logEvent("migration.item_failed", { itemId: items[0]!.id, phase: "add", error: caught }, "warn");
+        return [{ ok: false, error: caught }];
+      }
+      const outcomes: AddOutcome[] = [];
+      for (const item of items) outcomes.push(...(await this.tryAdd(target, playlistId, [item])));
+      return outcomes;
+    }
+  }
+}

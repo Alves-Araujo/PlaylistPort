@@ -1,0 +1,21 @@
+services:
+  postgres:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: tunebridge
+      POSTGRES_PASSWORD: tunebridge
+      POSTGRES_DB: tunebridge
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - tunebridge-pg:/var/lib/postgresql/data
+      - ./scripts/create-test-db.sql:/docker-entrypoint-initdb.d/create-test-db.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U tunebridge"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  tunebridge-pg:
