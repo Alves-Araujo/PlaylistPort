@@ -1,18 +1,24 @@
 <p align="center">
-  <img src="./assets/banner.svg" width="100%" alt="PlaylistPort" />
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="./assets/banner-dark.svg">
+    <img src="./assets/banner-light.svg" width="100%" alt="PlaylistPort">
+  </picture>
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/TypeScript-0D1117?style=for-the-badge&logo=typescript&logoColor=3178C6" alt="TypeScript" />
-  <img src="https://img.shields.io/badge/Next.js-0D1117?style=for-the-badge&logo=nextdotjs&logoColor=white" alt="Next.js" />
-  <img src="https://img.shields.io/badge/React-0D1117?style=for-the-badge&logo=react&logoColor=61DAFB" alt="React" />
-  <img src="https://img.shields.io/badge/PostgreSQL-0D1117?style=for-the-badge&logo=postgresql&logoColor=4169E1" alt="PostgreSQL" />
-  <img src="https://img.shields.io/badge/Prisma-0D1117?style=for-the-badge&logo=prisma&logoColor=white" alt="Prisma" />
+  <picture><source media="(prefers-color-scheme: dark)" srcset="https://img.shields.io/badge/TypeScript-161B22?style=flat-square&logo=typescript&logoColor=E6EDF3"><img src="https://img.shields.io/badge/TypeScript-EFF2F5?style=flat-square&logo=typescript&logoColor=1F2328" height="22" alt="TypeScript"></picture>
+  <picture><source media="(prefers-color-scheme: dark)" srcset="https://img.shields.io/badge/Next.js-161B22?style=flat-square&logo=nextdotjs&logoColor=E6EDF3"><img src="https://img.shields.io/badge/Next.js-EFF2F5?style=flat-square&logo=nextdotjs&logoColor=1F2328" height="22" alt="Next.js"></picture>
+  <picture><source media="(prefers-color-scheme: dark)" srcset="https://img.shields.io/badge/React-161B22?style=flat-square&logo=react&logoColor=E6EDF3"><img src="https://img.shields.io/badge/React-EFF2F5?style=flat-square&logo=react&logoColor=1F2328" height="22" alt="React"></picture>
+  <picture><source media="(prefers-color-scheme: dark)" srcset="https://img.shields.io/badge/PostgreSQL-161B22?style=flat-square&logo=postgresql&logoColor=E6EDF3"><img src="https://img.shields.io/badge/PostgreSQL-EFF2F5?style=flat-square&logo=postgresql&logoColor=1F2328" height="22" alt="PostgreSQL"></picture>
+  <picture><source media="(prefers-color-scheme: dark)" srcset="https://img.shields.io/badge/Prisma-161B22?style=flat-square&logo=prisma&logoColor=E6EDF3"><img src="https://img.shields.io/badge/Prisma-EFF2F5?style=flat-square&logo=prisma&logoColor=1F2328" height="22" alt="Prisma"></picture>
 </p>
 
 <p align="center">
   <a href="#como-rodar">
-    <img src="https://img.shields.io/badge/%E2%86%92_Como_rodar-ff3ee0?style=for-the-badge&labelColor=0D1117" alt="Como rodar" />
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="./assets/btn-como-rodar-dark.svg">
+      <img src="./assets/btn-como-rodar-light.svg" height="40" alt="Como rodar">
+    </picture>
   </a>
 </p>
 
